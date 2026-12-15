@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,24 +36,33 @@ internal fun AvatarPicker(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val columns = ((maxWidth + spacing) / (minAvatarSize + spacing)).toInt().coerceAtLeast(1)
         Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
-            avatars.chunked(columns).forEach { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(spacing),
-                ) {
-                    row.forEach { avatar ->
-                        AvatarChoiceItem(
-                            avatar = avatar,
-                            modifier = Modifier.weight(1f).aspectRatio(1f),
-                            isSelected = avatar.id == selectedAvatarId,
-                            onClick = { onAvatarSelected(avatar) },
-                        )
-                    }
-                    repeat(columns - row.size) {
-                        Spacer(modifier = Modifier.weight(1f))
+            avatars.groupBy { it.category.lowercase() }
+                .toSortedMap()
+                .forEach { (category, categoryAvatars) ->
+                    Text(
+                        text = category.displayAvatarCategory(),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    categoryAvatars.chunked(columns).forEach { row ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(spacing),
+                        ) {
+                            row.forEach { avatar ->
+                                AvatarChoiceItem(
+                                    avatar = avatar,
+                                    modifier = Modifier.weight(1f).aspectRatio(1f),
+                                    isSelected = avatar.id == selectedAvatarId,
+                                    onClick = { onAvatarSelected(avatar) },
+                                )
+                            }
+                            repeat(columns - row.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
-            }
         }
     }
 }
@@ -85,5 +95,16 @@ private fun AvatarChoiceItem(
             modifier = Modifier.fillMaxSize().clip(CircleShape),
             contentScale = ContentScale.Crop,
         )
+    }
+}
+
+private fun String.displayAvatarCategory(): String = when (lowercase()) {
+    "animation" -> "Disney / Animáció"
+    "kids" -> "Gyerekek"
+    "marvel" -> "Marvel"
+    "pixar" -> "Pixar"
+    "star_wars" -> "Star Wars"
+    else -> replace('_', ' ').split(' ').joinToString(" ") { word ->
+        word.replaceFirstChar { it.uppercase() }
     }
 }
