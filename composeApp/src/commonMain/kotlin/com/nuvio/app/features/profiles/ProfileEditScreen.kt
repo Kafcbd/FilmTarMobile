@@ -78,7 +78,7 @@ fun ProfileEditScreen(
     var avatarUrl by rememberSaveable { mutableStateOf(currentProfile?.avatarUrl.orEmpty()) }
     var selectedBackgroundId by rememberSaveable { mutableStateOf(currentProfile?.profileBackgroundId) }
     var selectedBackgroundUrl by rememberSaveable { mutableStateOf(currentProfile?.profileBackgroundUrl) }
-    var usesPrimaryAddons by rememberSaveable { mutableStateOf(currentProfile?.usesPrimaryAddons ?: false) }
+    var usesPrimaryAddons by rememberSaveable { mutableStateOf(true) }
     var isSaving by remember { mutableStateOf(false) }
     var createError by remember { mutableStateOf<StringResource?>(null) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -131,7 +131,7 @@ fun ProfileEditScreen(
                 name = name,
                 isNew = isNew,
                 profileIndex = currentProfile?.profileIndex,
-                usesPrimaryAddons = usesPrimaryAddons,
+                usesPrimaryAddons = true,
                 onNameChange = { name = it },
                 onUsesPrimaryAddonsChange = { usesPrimaryAddons = it },
                 selectedAvatar = visibleAvatarItem,
@@ -301,7 +301,7 @@ fun ProfileEditScreen(
                                     avatarColorHex = avatarColorHex,
                                     avatarId = if (customAvatarUrl == null) selectedAvatarId else null,
                                     avatarUrl = customAvatarUrl,
-                                    usesPrimaryAddons = usesPrimaryAddons,
+                                    usesPrimaryAddons = true,
                                 )
                             } else {
                                 ProfileRepository.updateProfile(
@@ -312,7 +312,7 @@ fun ProfileEditScreen(
                                     avatarUrl = customAvatarUrl,
                                     profileBackgroundId = selectedBackgroundId,
                                     profileBackgroundUrl = selectedBackgroundUrl,
-                                    usesPrimaryAddons = usesPrimaryAddons,
+                                    usesPrimaryAddons = true,
                                 )
                                 ProfileCreationResult.Created
                             }
@@ -524,12 +524,7 @@ private fun ProfileIdentityCard(
                 placeholder = stringResource(Res.string.profile_name_placeholder),
             )
 
-            ProfileOptionRow(
-                title = stringResource(Res.string.profile_use_primary_addons),
-                description = stringResource(Res.string.profile_use_primary_addons_description),
-                checked = usesPrimaryAddons,
-                onCheckedChange = onUsesPrimaryAddonsChange,
-            )
+            // All secondary profiles inherit the primary FilmTár HU addon catalog.
         }
     }
 }

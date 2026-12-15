@@ -16,6 +16,20 @@ internal fun LazyListScope.settingsRootContent(
     onWatchPartyClick: (() -> Unit)? = null,
     category: SettingsCategory? = null,
 ) {
+    if (onSwitchProfileClick != null) {
+        item(key = "filmtar_switch_profile") {
+            SettingsGroup(isTablet = isTablet) {
+                SettingsNavigationRow(
+                    title = "Profil váltása (Ki nézi?)",
+                    description = "Válassz másik profilt",
+                    icon = Icons.Rounded.Groups,
+                    isTablet = isTablet,
+                    onClick = onSwitchProfileClick,
+                )
+            }
+        }
+    }
+
     item(key = "filmtar_streaming_settings") {
         SettingsGroup(isTablet = isTablet) {
             SettingsPageRow(

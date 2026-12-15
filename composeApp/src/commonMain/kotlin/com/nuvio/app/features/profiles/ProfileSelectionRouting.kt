@@ -33,7 +33,7 @@ internal fun routeProfileSelection(
 ) {
     when {
         isEditMode -> onEditProfile(profile)
-        profile.profileIndex == activeProfileIndex -> onActiveProfileSelected(profile)
+        profile.profileIndex == activeProfileIndex -> onProfileSelected(profile)
         profile.pinEnabled -> onPinRequired(profile)
         else -> onProfileSelected(profile)
     }
