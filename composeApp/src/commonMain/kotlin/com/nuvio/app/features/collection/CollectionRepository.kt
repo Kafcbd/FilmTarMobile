@@ -100,9 +100,20 @@ object CollectionRepository {
             StreamingProviderSeed("skyshowtime", "SkyShowtime"),
             StreamingProviderSeed("appletv", "Apple TV+"),
         )
+        val shelves = listOf(
+            Triple("movie", "popular-movies", "Népszerű filmek"),
+            Triple("series", "popular-series", "Népszerű sorozatok"),
+            Triple("movie", "new-movies", "Legújabb megjelenések"),
+            Triple("movie", "action-adventure-movies", "Akció / Kaland"),
+            Triple("movie", "comedy-movies", "Vígjáték"),
+            Triple("movie", "drama-movies", "Dráma"),
+            Triple("movie", "thriller-scifi-movies", "Thriller / Sci-Fi"),
+            Triple("movie", "family-animation-movies", "Családi / Animáció"),
+        )
         if (providers.any { provider ->
-                "hu-stream-${provider.slug}-popular-movies" !in availableCatalogIds ||
-                    "hu-stream-${provider.slug}-popular-series" !in availableCatalogIds
+                shelves.any { (_, suffix, _) ->
+                    "hu-stream-${provider.slug}-${suffix}" !in availableCatalogIds
+                }
             }
         ) return
 
@@ -117,20 +128,14 @@ object CollectionRepository {
                 coverImageUrl = "https://raw.githubusercontent.com/Kafcbd/tv/main/apps/filmtar-android/public/streaming-logos/$logoFile.svg",
                 coverBackgroundColorHex = "#000000",
                 tileShape = "landscape",
-                sources = listOf(
+                sources = shelves.map { (type, catalogSuffix, title) ->
                     CollectionSource(
                         addonId = FILMTAR_HU_ADDON_ID,
-                        type = "movie",
-                        catalogId = "hu-stream-${provider.slug}-popular-movies",
-                        title = "${provider.name} - Filmek",
-                    ),
-                    CollectionSource(
-                        addonId = FILMTAR_HU_ADDON_ID,
-                        type = "series",
-                        catalogId = "hu-stream-${provider.slug}-popular-series",
-                        title = "${provider.name} - Sorozatok",
-                    ),
-                ),
+                        type = type,
+                        catalogId = "hu-stream-${provider.slug}-${catalogSuffix}",
+                        title = title,
+                    )
+                },
             )
         }
 
@@ -139,7 +144,7 @@ object CollectionRepository {
                 id = FILMTAR_STREAMING_COLLECTION_ID,
                 title = "Streaming",
                 pinToTop = true,
-                viewMode = "TABBED_GRID",
+                viewMode = "ROWS",
                 showAllTab = false,
                 folders = folders,
             ),
