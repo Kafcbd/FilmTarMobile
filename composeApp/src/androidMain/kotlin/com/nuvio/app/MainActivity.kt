@@ -41,6 +41,8 @@ import com.nuvio.app.features.mdblist.MdbListSettingsStorage
 import com.nuvio.app.features.notifications.EpisodeReleaseNotificationPlatform
 import com.nuvio.app.features.notifications.EpisodeReleaseNotificationsStorage
 import com.nuvio.app.features.player.PlayerSettingsStorage
+import com.nuvio.app.features.player.PlayerSettingsRepository
+import com.nuvio.app.features.streams.StreamAutoPlayMode
 import com.nuvio.app.features.player.PlayerTrackPreferenceStorage
 import com.nuvio.app.features.player.ExternalPlayerPlatform
 import com.nuvio.app.features.player.SubtitleFileCache
@@ -116,6 +118,7 @@ open class MainActivity : AppCompatActivity() {
         com.nuvio.app.features.shuffle.EpisodeShuffleStorage.initialize(applicationContext)
         HomeCatalogSettingsStorage.initialize(applicationContext)
         PlayerSettingsStorage.initialize(applicationContext)
+        configureFilmTarFirstRunPlayback()
         PlayerTrackPreferenceStorage.initialize(applicationContext)
         P2pSettingsStorage.initialize(applicationContext)
         P2pStreamingEngine.initialize(applicationContext)
@@ -230,6 +233,15 @@ open class MainActivity : AppCompatActivity() {
         } else if (AppCompatDelegate.getApplicationLocales().isEmpty) {
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("hu-HU"))
         }
+    }
+
+    /** Enable first-stream playback once on fresh installs; never overwrite later user choices. */
+    private fun configureFilmTarFirstRunPlayback() {
+        val bootstrap = getSharedPreferences("filmtar_bootstrap", MODE_PRIVATE)
+        if (bootstrap.getBoolean("first_stream_autoplay_configured", false)) return
+        PlayerSettingsRepository.ensureLoaded()
+        PlayerSettingsRepository.setStreamAutoPlayMode(StreamAutoPlayMode.FIRST_STREAM)
+        bootstrap.edit().putBoolean("first_stream_autoplay_configured", true).apply()
     }
 
     /** Seed default catalogs once; preserve user-installed addons and later removals. */
