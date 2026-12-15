@@ -276,6 +276,7 @@ object ProfileRepository {
         avatarId: String? = null,
         avatarUrl: String? = null,
         usesPrimaryAddons: Boolean = false,
+        isKidsProfile: Boolean = false,
     ): ProfileCreationResult = profileCreationMutex.withLock {
         val authState = AuthRepository.state.value as? AuthState.Authenticated
         val localOnly = authState == null || authState.isAnonymous
@@ -294,6 +295,7 @@ object ProfileRepository {
                 avatarColorHex = profile.avatarColorHex,
                 usesPrimaryAddons = profile.usesPrimaryAddons,
                 usesPrimaryPlugins = profile.usesPrimaryPlugins,
+                isKidsProfile = profile.isKidsProfile,
                 avatarId = profile.avatarId,
                 avatarUrl = profile.avatarUrl,
                 profileBackgroundId = profile.profileBackgroundId,
@@ -304,6 +306,7 @@ object ProfileRepository {
             name = name,
             avatarColorHex = avatarColorHex,
             usesPrimaryAddons = usesPrimaryAddons,
+            isKidsProfile = isKidsProfile,
             avatarId = avatarId,
             avatarUrl = avatarUrl,
         )
@@ -328,6 +331,7 @@ object ProfileRepository {
         profileBackgroundId: String? = null,
         profileBackgroundUrl: String? = null,
         usesPrimaryAddons: Boolean = false,
+        isKidsProfile: Boolean = false,
     ) {
         val allPayloads = _state.value.profiles.map { profile ->
             if (profile.profileIndex == profileIndex) {
@@ -336,6 +340,7 @@ object ProfileRepository {
                     name = name,
                     avatarColorHex = avatarColorHex,
                     usesPrimaryAddons = usesPrimaryAddons,
+                    isKidsProfile = isKidsProfile,
                     avatarId = avatarId,
                     avatarUrl = avatarUrl,
                     profileBackgroundId = profileBackgroundId,
@@ -348,6 +353,7 @@ object ProfileRepository {
                     avatarColorHex = profile.avatarColorHex,
                     usesPrimaryAddons = profile.usesPrimaryAddons,
                     usesPrimaryPlugins = profile.usesPrimaryPlugins,
+                    isKidsProfile = profile.isKidsProfile,
                     avatarId = profile.avatarId,
                     avatarUrl = profile.avatarUrl,
                     profileBackgroundId = profile.profileBackgroundId,
@@ -496,6 +502,7 @@ object ProfileRepository {
                 profileBackgroundUrl = p.profileBackgroundUrl,
                 usesPrimaryAddons = p.usesPrimaryAddons,
                 usesPrimaryPlugins = p.usesPrimaryPlugins,
+                isKidsProfile = p.isKidsProfile,
             )
         }.sortedBy { it.profileIndex }
         _state.value = _state.value.copy(

@@ -7,6 +7,15 @@ import kotlin.test.assertNull
 class HeroTrailerSelectorTest {
 
     @Test
+    fun `prefers Hungarian trailer over English trailer`() {
+        val trailers = listOf(
+            trailer(id = "english", type = "Trailer", official = true, iso6391 = "en"),
+            trailer(id = "hungarian", type = "Trailer", official = false, iso6391 = "hu"),
+        )
+        assertEquals("hungarian", selectHeroTrailer(trailers)?.id)
+    }
+
+    @Test
     fun `selects official non-season YouTube trailer first`() {
         val trailers = listOf(
             trailer(id = "teaser", type = "Teaser", official = true, publishedAt = "2026-02-01"),
@@ -84,6 +93,7 @@ class HeroTrailerSelectorTest {
         seasonNumber: Int? = null,
         url: String? = null,
         fromTmdb: Boolean = false,
+        iso6391: String? = null,
     ): MetaTrailer =
         MetaTrailer(
             id = id,
@@ -96,5 +106,6 @@ class HeroTrailerSelectorTest {
             seasonNumber = seasonNumber,
             url = url,
             fromTmdb = fromTmdb,
+            iso6391 = iso6391,
         )
 }

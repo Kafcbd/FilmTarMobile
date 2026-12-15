@@ -1517,7 +1517,7 @@
     <string name="player_still_watching_countdown">Leállítás %1$d mp múlva</string>
     <string name="player_still_watching_exit">Kilépés</string>
     <string name="player_skip">Átugrás</string>
-    <string name="player_skip_intro">Intró átugrása</string>
+    <string name="player_skip_intro">Bevezető átugrása</string>
     <string name="player_skip_outro">Outró átugrása</string>
     <string name="player_skip_recap">Összefoglaló átugrása</string>
     <string name="player_auto_skip_intro_notification">Intró átugorva: %1$s</string>

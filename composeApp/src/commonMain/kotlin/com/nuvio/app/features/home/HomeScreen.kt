@@ -157,7 +157,19 @@ fun HomeScreen(
         }
     }
     val homeUiState by HomeRepository.uiState.collectAsStateWithLifecycle()
-    HomeHeroMetaLoadEffect(homeUiState.heroItems)
+    val kidsProfileState by ProfileRepository.state.collectAsStateWithLifecycle()
+    val isKidsProfile = kidsProfileState.activeProfile?.isKidsProfile == true
+    val visibleHomeHeroItems = remember(homeUiState.heroItems, isKidsProfile) {
+        if (isKidsProfile) homeUiState.heroItems.forKidsProfile() else homeUiState.heroItems
+    }
+    val visibleHomeSections = remember(homeUiState.sections, isKidsProfile) {
+        if (!isKidsProfile) homeUiState.sections else homeUiState.sections.mapNotNull { section ->
+            val safeItems = section.items.forKidsProfile()
+            section.copy(items = safeItems, availableItemCount = safeItems.size)
+                .takeIf { safeItems.isNotEmpty() }
+        }
+    }
+    HomeHeroMetaLoadEffect(visibleHomeHeroItems)
     val homeSettingsUiState by remember {
         HomeCatalogSettingsRepository.snapshot()
         HomeCatalogSettingsRepository.uiState
@@ -932,8 +944,8 @@ fun HomeScreen(
     val collectionsMap = remember(visibleCollections) {
         visibleCollections.associateBy { "collection_${it.id}" }
     }
-    val sectionsMap = remember(homeUiState.sections) {
-        homeUiState.sections.associateBy(HomeCatalogSection::key)
+    val sectionsMap = remember(visibleHomeSections) {
+        visibleHomeSections.associateBy(HomeCatalogSection::key)
     }
     val enabledHomeItems = remember(homeSettingsUiState.items) {
         homeSettingsUiState.items.filter { item ->
@@ -973,10 +985,10 @@ fun HomeScreen(
             item.isCollection && collectionsMap[item.key] != null
         }
     }
-    val hasRenderableHomeRows = homeUiState.sections.isNotEmpty() || hasRenderableCollectionRows
+    val hasRenderableHomeRows = visibleHomeSections.isNotEmpty() || hasRenderableCollectionRows
     val showHeroSlot = shouldShowHomeHeroSlot(
         heroEnabled = homeSettingsUiState.heroEnabled,
-        hasHeroItems = homeUiState.heroItems.isNotEmpty(),
+        hasHeroItems = visibleHomeHeroItems.isNotEmpty(),
         isResolvingHeroSources = isResolvingHeroSources,
         hasRenderableHomeRows = hasRenderableHomeRows,
     )
@@ -986,7 +998,7 @@ fun HomeScreen(
         showHeroSlot = showHeroSlot,
     )
     val showHeroSkeleton = showHeroSlot &&
-        homeUiState.heroItems.isEmpty() &&
+        visibleHomeHeroItems.isEmpty() &&
         isResolvingHeroSources
     val isInitialHomeContentLoading = shouldShowInitialHomeLoading(
         hasRenderableHomeRows = hasRenderableHomeRows,
@@ -1052,7 +1064,7 @@ fun HomeScreen(
         ) {
             if (showHeroSlot) {
                 item(key = "home_hero", contentType = "hero") {
-                    val homeHeroState = rememberHomeHeroState(homeUiState.heroItems)
+                    val homeHeroState = rememberHomeHeroState(visibleHomeHeroItems)
                     Crossfade(
                         targetState = showHeroSkeleton,
                         modifier = Modifier.nuvioHorizontalScrollBleed(LocalVerticalBarPadding.current),
@@ -1066,7 +1078,7 @@ fun HomeScreen(
                                 mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
                             )
 
-                            homeUiState.heroItems.isNotEmpty() -> HomeHeroSection(
+                            visibleHomeHeroItems.isNotEmpty() -> HomeHeroSection(
                                 items = homeHeroState.items,
                                 modifier = Modifier,
                                 viewportHeight = maxHeight,
@@ -1165,7 +1177,7 @@ fun HomeScreen(
                     }
                 }
 
-                homeUiState.sections.isEmpty() && homeUiState.heroItems.isEmpty() &&
+                visibleHomeSections.isEmpty() && visibleHomeHeroItems.isEmpty() &&
                     (!continueWatchingPreferences.isVisible || !hasContinueWatchingRows) &&
                     !hasRenderableCollectionRows -> {
                     item(key = "home_empty", contentType = "empty") {

@@ -1297,111 +1297,67 @@ object TmdbMetadataService {
         mediaType: String,
         language: String,
     ): List<MetaTrailer> {
-        val cacheKey = "$tmdbId:$mediaType:$language:trailers"
+        val cacheKey = "$tmdbId:$mediaType:hu-first:$language:trailers"
         trailerCache[cacheKey]?.let { return it }
 
-        val allVideos = mutableListOf<MetaTrailer>()
-
-        val primaryVideos = fetchTmdbVideos(
-            endpoint = "$mediaType/$tmdbId/videos",
-            language = language,
-        )
-        allVideos += primaryVideos.map { video ->
-            video.toMetaTrailer(
-                seasonNumber = null,
-                displayName = video.name,
-            )
-        }
-
-        if (mediaType == "tv") {
-            val details = fetch<TmdbDetailsResponse>(
-                endpoint = "tv/$tmdbId",
-                query = mapOf("language" to language),
-            )
-            val seasonCount = (details?.numberOfSeasons ?: 0).coerceAtLeast(0)
-            if (seasonCount > 0) {
-                val seasonVideos = coroutineScope {
-                    (1..seasonCount).map { seasonNumber ->
-                        async {
-                            seasonNumber to fetchTmdbVideos(
-                                endpoint = "tv/$tmdbId/season/$seasonNumber/videos",
-                                language = language,
+        suspend fun fetchLanguageVideos(requestLanguage: String): List<MetaTrailer> {
+            val videos = mutableListOf<MetaTrailer>()
+            videos += fetchTmdbVideos(
+                endpoint = "$mediaType/$tmdbId/videos",
+                language = requestLanguage,
+            ).map { video ->
+                video.toMetaTrailer(seasonNumber = null, displayName = video.name)
+            }
+            if (mediaType == "tv") {
+                val details = fetch<TmdbDetailsResponse>(
+                    endpoint = "tv/$tmdbId",
+                    query = mapOf("language" to requestLanguage),
+                )
+                val seasonCount = (details?.numberOfSeasons ?: 0).coerceAtLeast(0)
+                if (seasonCount > 0) {
+                    val seasonVideos = coroutineScope {
+                        (1..seasonCount).map { seasonNumber ->
+                            async {
+                                seasonNumber to fetchTmdbVideos(
+                                    endpoint = "tv/$tmdbId/season/$seasonNumber/videos",
+                                    language = requestLanguage,
+                                )
+                            }
+                        }.awaitAll()
+                    }
+                    seasonVideos.forEach { (seasonNumber, seasonResults) ->
+                        videos += seasonResults.map { video ->
+                            video.toMetaTrailer(
+                                seasonNumber = seasonNumber,
+                                displayName = runBlocking {
+                                    getString(Res.string.trailer_season_label, seasonNumber, video.name.orEmpty())
+                                },
                             )
                         }
-                    }.awaitAll()
-                }
-
-                seasonVideos.forEach { (seasonNumber, videos) ->
-                    allVideos += videos.map { video ->
-                        video.toMetaTrailer(
-                            seasonNumber = seasonNumber,
-                            displayName = runBlocking {
-                                getString(
-                                    Res.string.trailer_season_label,
-                                    seasonNumber,
-                                    video.name.orEmpty(),
-                                )
-                            },
-                        )
                     }
                 }
             }
+            return videos
         }
 
-        val preferredLang = language.substringBefore('-').lowercase()
+        fun List<MetaTrailer>.matchingTrailer(languageCode: String): List<MetaTrailer> =
+            filter {
+                it.type.equals("Trailer", ignoreCase = true) &&
+                    it.iso6391.equals(languageCode, ignoreCase = true) &&
+                    it.site.equals("YouTube", ignoreCase = true) &&
+                    it.key.isNotBlank()
+            }.distinctBy { it.key }
 
-        val byCategory = linkedMapOf<String, MutableList<MetaTrailer>>()
-        allVideos
-            .asSequence()
-            .filter { trailer ->
-                trailer.site.equals("YouTube", ignoreCase = true) && trailer.key.isNotBlank()
-            }
-            .distinctBy { it.key }
-            .forEach { trailer ->
-                byCategory.getOrPut(
-                    trailer.type.ifBlank { runBlocking { getString(Res.string.generic_trailer) } },
-                ) { mutableListOf() }
-                    .add(trailer)
-            }
-
-        byCategory.values.forEach { trailers ->
-            trailers.sortWith(
-                compareBy<MetaTrailer> {
-                    when {
-                        it.seasonNumber != null -> 0
-                        else -> 1
-                    }
-                }
-                    .thenByDescending { it.seasonNumber ?: Int.MIN_VALUE }
-                    .thenBy {
-                        val lang = it.iso6391?.trim()?.lowercase()
-                        when {
-                            lang == preferredLang -> 0
-                            lang == "en" -> 1
-                            else -> 2
-                        }
-                    }
-                    .thenByDescending { it.official }
-                    .thenByDescending { it.publishedAt.orEmpty() }
-            )
-        }
-
-        val sortedCategories = byCategory.keys.sortedWith(
-            compareBy<String> { category ->
-                when {
-                    category.equals(
-                        runBlocking { getString(Res.string.generic_trailer) },
-                        ignoreCase = true,
-                    ) -> 0
-                    byCategory[category].orEmpty().any { it.official } -> 1
-                    else -> 2
-                }
-            }.thenBy { it.lowercase() }
+        val hungarian = fetchLanguageVideos("hu-HU").matchingTrailer("hu")
+        val selected = (if (hungarian.isNotEmpty()) hungarian else {
+            fetchLanguageVideos("en-US").matchingTrailer("en")
+        }).sortedWith(
+            compareBy<MetaTrailer> { it.seasonNumber != null }
+                .thenByDescending { it.official }
+                .thenByDescending { it.publishedAt.orEmpty() },
         )
-
-        val result = sortedCategories.flatMap { byCategory[it].orEmpty() }
-        trailerCache[cacheKey] = result
-        return result
+        trailerCache[cacheKey] = selected
+        return selected
     }
 
     private suspend fun fetchTmdbVideos(

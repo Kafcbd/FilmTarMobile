@@ -67,7 +67,7 @@ internal fun StreamInfoOverlay(
                 val resolution = if (mediaInfo.videoWidth != null && mediaInfo.videoHeight != null) {
                     formatResolution(mediaInfo.videoWidth, mediaInfo.videoHeight)
                 } else null
-                val language = audioTrack?.language?.takeIf { it.isNotBlank() }?.let(::languageLabelForCode)
+                val language = audioTrack?.language?.takeIf { it.isNotBlank() }?.let { languageLabelForCode(it) }
                 StreamInfoRow {
                     StreamInfoItem(stringResource(Res.string.stream_info_resolution), resolution)
                     StreamInfoItem(stringResource(Res.string.stream_info_language), language)

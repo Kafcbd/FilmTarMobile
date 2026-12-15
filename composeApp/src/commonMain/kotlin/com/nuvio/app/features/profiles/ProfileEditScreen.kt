@@ -79,6 +79,7 @@ fun ProfileEditScreen(
     var selectedBackgroundId by rememberSaveable { mutableStateOf(currentProfile?.profileBackgroundId) }
     var selectedBackgroundUrl by rememberSaveable { mutableStateOf(currentProfile?.profileBackgroundUrl) }
     var usesPrimaryAddons by rememberSaveable { mutableStateOf(true) }
+    var isKidsProfile by rememberSaveable { mutableStateOf(currentProfile?.isKidsProfile == true) }
     var isSaving by remember { mutableStateOf(false) }
     var createError by remember { mutableStateOf<StringResource?>(null) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -140,6 +141,17 @@ fun ProfileEditScreen(
                 accentColor = previewAccent,
                 hasAvatarChoices = avatars.isNotEmpty(),
             )
+        }
+
+        item {
+            NuvioSurfaceCard {
+                ProfileOptionRow(
+                    title = "Gyerek profil",
+                    description = "A felnőtteknek szóló tartalmak elrejtése a főoldalon, a keresőben és a katalógusokban.",
+                    checked = isKidsProfile,
+                    onCheckedChange = { isKidsProfile = it },
+                )
+            }
         }
 
         item {
@@ -290,6 +302,7 @@ fun ProfileEditScreen(
                                     avatarId = if (customAvatarUrl == null) selectedAvatarId else null,
                                     avatarUrl = customAvatarUrl,
                                     usesPrimaryAddons = true,
+                                    isKidsProfile = isKidsProfile,
                                 )
                             } else {
                                 ProfileRepository.updateProfile(
@@ -301,6 +314,7 @@ fun ProfileEditScreen(
                                     profileBackgroundId = selectedBackgroundId,
                                     profileBackgroundUrl = selectedBackgroundUrl,
                                     usesPrimaryAddons = true,
+                                    isKidsProfile = isKidsProfile,
                                 )
                                 ProfileCreationResult.Created
                             }

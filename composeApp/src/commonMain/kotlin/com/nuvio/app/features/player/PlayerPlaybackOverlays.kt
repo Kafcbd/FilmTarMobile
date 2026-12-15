@@ -132,10 +132,13 @@ internal fun BoxScope.PlayerPlaybackOverlays(
         )
     }
 
+    val isOutroInterval = activeSkipInterval?.type?.lowercase() in
+        setOf("outro", "ed", "mixed-ed", "credits", "movie-credits")
+
     if (isSeries && (!playerControlsLocked || stillWatchingCountdown != null)) {
         NextEpisodeCard(
             nextEpisode = nextEpisodeInfo,
-            visible = showNextEpisodeCard || nextEpisodeAutoPlaySearching || nextEpisodeAutoPlayCountdown != null ||
+            visible = showNextEpisodeCard || isOutroInterval || nextEpisodeAutoPlaySearching || nextEpisodeAutoPlayCountdown != null ||
                 stillWatchingCountdown != null,
             isAutoPlaySearching = nextEpisodeAutoPlaySearching,
             autoPlaySourceName = null,

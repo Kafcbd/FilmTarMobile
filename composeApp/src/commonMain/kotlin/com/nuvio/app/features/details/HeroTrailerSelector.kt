@@ -8,6 +8,8 @@ internal fun selectHeroTrailer(trailers: List<MetaTrailer>): MetaTrailer? =
         .maxWithOrNull(
             compareBy<MetaTrailer>(
                 { it.fromTmdb },
+                { it.iso6391.equals("hu", ignoreCase = true) },
+                { it.iso6391.equals("en", ignoreCase = true) },
                 { it.url != null },
                 { it.heroTrailerPriority() },
                 { it.publishedAt.orEmpty() },

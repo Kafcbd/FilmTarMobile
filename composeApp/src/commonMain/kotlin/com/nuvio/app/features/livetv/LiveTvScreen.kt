@@ -36,8 +36,10 @@ import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.NuvioScreen
 import com.nuvio.app.core.ui.NuvioScreenHeader
 import com.nuvio.app.features.addons.fetchAddonResponseText
+import com.nuvio.app.features.profiles.ProfileRepository
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.app.features.watchprogress.WatchProgressClock
 import kotlinx.coroutines.CancellationException
-import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
@@ -80,6 +82,8 @@ internal fun LiveTvScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     var selectedDate by remember { mutableStateOf<String?>(null) }
+    val profileState by ProfileRepository.state.collectAsStateWithLifecycle()
+    val isKidsProfile = profileState.activeProfile?.isKidsProfile == true
     val json = remember { Json { ignoreUnknownKeys = true } }
 
     LaunchedEffect(Unit) {
@@ -99,7 +103,7 @@ internal fun LiveTvScreen(
         }
     }
 
-    val nowMillis = Clock.System.now().toEpochMilliseconds()
+    val nowMillis = WatchProgressClock.nowEpochMs()
     val dates = payload?.dates.orEmpty()
     val activeDate = selectedDate ?: dates.firstOrNull()
 
@@ -137,7 +141,8 @@ internal fun LiveTvScreen(
                     modifier = Modifier.padding(vertical = 24.dp))
             }
         } else {
-            val channels = payload?.channels.orEmpty()
+            val allChannels = payload?.channels.orEmpty()
+            val channels = if (isKidsProfile) allChannels.filter { it.isKidsChannel() } else allChannels
             items(channels, key = { it.id.ifBlank { it.streamId } }) { channel ->
                 val programs = channel.programs.filter { it.start.startsWith(activeDate.orEmpty()) }.sortedBy { it.start }
                 val current = programs.firstOrNull { program ->
@@ -218,3 +223,17 @@ internal fun LiveTvScreen(
 }
 
 private fun String.epgTime(): String = substringAfter("T").take(5)
+
+private fun FilmTarEpgChannel.isKidsChannel(): Boolean {
+    val channel = name.trim().lowercase()
+    val knownKidsChannels = listOf(
+        "m2", "minimax", "nickelodeon", "nick jr", "disney channel",
+        "cartoon network", "cartoonito", "jimjam", "baby tv", "babytv",
+        "duck tv", "ducktv", "boomerang", "tv2 kids", "rtl kockica",
+        "kika", "super rtl",
+    )
+    return knownKidsChannels.any { known ->
+        channel == known || channel.startsWith("$known ") || channel.startsWith("$known-") ||
+            channel.startsWith("$known.")
+    }
+}

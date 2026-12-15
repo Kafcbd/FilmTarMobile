@@ -57,6 +57,8 @@ import com.nuvio.app.features.addons.firstEnabledManifestError
 import com.nuvio.app.features.addons.hasPendingEnabledManifests
 import com.nuvio.app.features.home.HomeCatalogSettingsRepository
 import com.nuvio.app.features.home.MetaPreview
+import com.nuvio.app.features.home.forKidsProfile
+import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.home.buildAddonCatalogRefreshSignature
 import com.nuvio.app.features.home.components.HomeCatalogRowSection
 import com.nuvio.app.features.home.components.HomeEmptyStateCard
@@ -122,6 +124,18 @@ fun SearchScreen(
     val addonsUiState by AddonRepository.uiState.collectAsStateWithLifecycle()
     val uiState by SearchRepository.uiState.collectAsStateWithLifecycle()
     val discoverUiState by SearchRepository.discoverUiState.collectAsStateWithLifecycle()
+    val kidsProfileState by ProfileRepository.state.collectAsStateWithLifecycle()
+    val isKidsProfile = kidsProfileState.activeProfile?.isKidsProfile == true
+    val visibleSearchSections = remember(uiState.sections, isKidsProfile) {
+        if (!isKidsProfile) uiState.sections else uiState.sections.mapNotNull { section ->
+            val safeItems = section.items.forKidsProfile()
+            section.copy(items = safeItems, availableItemCount = safeItems.size)
+                .takeIf { safeItems.isNotEmpty() }
+        }
+    }
+    val visibleDiscoverState = remember(discoverUiState, isKidsProfile) {
+        if (isKidsProfile) discoverUiState.copy(items = discoverUiState.items.forKidsProfile()) else discoverUiState
+    }
     val homeCatalogSettingsUiState by remember {
         HomeCatalogSettingsRepository.snapshot()
         HomeCatalogSettingsRepository.uiState
@@ -307,7 +321,7 @@ fun SearchScreen(
                 }
             }
                 discoverContent(
-                    state = discoverUiState,
+                    state = visibleDiscoverState,
                     isSourceLoading = addonManifestsLoading,
                     columns = discoverColumns,
                     networkCondition = networkStatusUiState.condition,
@@ -377,7 +391,7 @@ fun SearchScreen(
 
                     else -> {
                         items(
-                            items = uiState.sections.withDuplicateSafeLazyKeys { section -> section.key },
+                            items = visibleSearchSections.withDuplicateSafeLazyKeys { section -> section.key },
                             key = { section -> section.lazyKey },
                         ) { keyedSection ->
                             val section = keyedSection.value
