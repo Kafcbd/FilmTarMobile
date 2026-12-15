@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.LocalRippleConfiguration
+import androidx.compose.material3.FilterChip
 import com.nuvio.app.core.ui.NuvioLoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ScrollableTabRow
@@ -32,6 +33,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -333,6 +337,7 @@ private fun TabbedGridContent(
 }
 
 @Composable
+@Composable
 private fun RowsContent(
     uiState: FolderDetailUiState,
     watchedKeys: Set<String>,
@@ -341,9 +346,18 @@ private fun RowsContent(
     onPosterClick: (MetaPreview) -> Unit,
     onPosterLongClick: ((MetaPreview) -> Unit)?,
 ) {
-    val sections = FolderDetailRepository.getCatalogSectionsForRows()
+    val allSections = FolderDetailRepository.getCatalogSectionsForRows()
+    val isStreamingProviderPage = uiState.folder?.id?.startsWith("filmtar-streaming-") == true
+    var mediaFilter by remember(uiState.folder?.id) { mutableStateOf("all") }
+    val sections = allSections.filter { section ->
+        when (mediaFilter) {
+            "movie" -> section.target.contentType == "movie"
+            "series" -> section.target.contentType == "series"
+            else -> true
+        }
+    }
 
-    if (uiState.isLoading && sections.isEmpty()) {
+    if (uiState.isLoading && allSections.isEmpty()) {
         LoadingIndicator()
         return
     }
@@ -353,30 +367,55 @@ private fun RowsContent(
         return
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            bottom = nuvioSafeBottomPadding(18.dp),
-        ),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        items(
-            items = sections.withDuplicateSafeLazyKeys { it.key },
-            key = { it.lazyKey },
-        ) { keyedSection ->
-            val section = keyedSection.value
-            HomeCatalogRowSection(
-                section = section,
-                entries = section.items.take(18),
-                onViewAllClick = if (section.canOpenCatalog(18)) {
-                    { onCatalogClick(section) }
-                } else {
-                    null
-                },
-                watchedKeys = watchedKeys,
-                onPosterClick = { onPosterClick(it) },
-                onPosterLongClick = onPosterLongClick,
-            )
+    Column(modifier = modifier.fillMaxSize()) {
+        if (isStreamingProviderPage) {
+            androidx.compose.foundation.layout.Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilterChip(
+                    selected = mediaFilter == "all",
+                    onClick = { mediaFilter = "all" },
+                    label = { Text("Összes") },
+                )
+                FilterChip(
+                    selected = mediaFilter == "movie",
+                    onClick = { mediaFilter = "movie" },
+                    label = { Text("Filmek") },
+                )
+                FilterChip(
+                    selected = mediaFilter == "series",
+                    onClick = { mediaFilter = "series" },
+                    label = { Text("Sorozatok") },
+                )
+            }
+        }
+
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(
+                bottom = nuvioSafeBottomPadding(18.dp),
+            ),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            items(
+                items = sections.withDuplicateSafeLazyKeys { it.key },
+                key = { it.lazyKey },
+            ) { keyedSection ->
+                val section = keyedSection.value
+                HomeCatalogRowSection(
+                    section = section,
+                    entries = section.items.take(18),
+                    onViewAllClick = if (section.canOpenCatalog(18)) {
+                        { onCatalogClick(section) }
+                    } else {
+                        null
+                    },
+                    watchedKeys = watchedKeys,
+                    onPosterClick = { onPosterClick(it) },
+                    onPosterLongClick = onPosterLongClick,
+                )
+            }
         }
     }
 }
