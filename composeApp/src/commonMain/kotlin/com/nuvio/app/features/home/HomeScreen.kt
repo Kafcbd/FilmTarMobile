@@ -1216,11 +1216,29 @@ fun HomeScreen(
                         upcomingListState = upcomingListState,
                         onItemClick = onContinueWatchingClick,
                         onItemLongPress = onContinueWatchingLongPress,
+                        afterContinueWatching = {
+                            val streamingItem = keyedEnabledHomeItems.firstOrNull {
+                                it.value.key == "collection_filmtar-streaming"
+                            }
+                            val streamingCollection = collectionsMap["collection_filmtar-streaming"]
+                            if (streamingItem != null && streamingCollection != null) {
+                                item(key = streamingItem.lazyKey, contentType = "collection") {
+                                    HomeCollectionRowSection(
+                                        collection = streamingCollection,
+                                        modifier = Modifier.padding(bottom = 12.dp),
+                                        sectionPadding = homeSectionPadding,
+                                        animateGifs = animateCollectionGifs,
+                                        onFolderClick = onFolderClick,
+                                    )
+                                }
+                            }
+                        },
                         disintegrationRequest = continueWatchingDisintegrationRequest,
                     )
 
                     keyedEnabledHomeItems.forEach { keyedSettingsItem ->
                         val settingsItem = keyedSettingsItem.value
+                        if (settingsItem.key == "collection_filmtar-streaming") return@forEach
                         if (settingsItem.isCollection) {
                             val collection = collectionsMap[settingsItem.key]
                             if (collection != null) {
@@ -1274,9 +1292,13 @@ private fun LazyListScope.homeContinueWatchingSections(
     upcomingListState: LazyListState,
     onItemClick: ((ContinueWatchingItem) -> Unit)?,
     onItemLongPress: ((ContinueWatchingItem) -> Unit)?,
+    afterContinueWatching: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = null,
     disintegrationRequest: DisintegrationRequest<String>?,
 ) {
-    if (!preferences.isVisible) return
+    if (!preferences.isVisible) {
+        afterContinueWatching?.invoke(this)
+        return
+    }
 
     if (continueWatchingItems.isNotEmpty()) {
         item(key = HOME_CONTINUE_WATCHING_SECTION_KEY, contentType = "continue_watching") {
@@ -1296,6 +1318,8 @@ private fun LazyListScope.homeContinueWatchingSections(
             )
         }
     }
+
+    afterContinueWatching?.invoke(this)
 
     if (upcomingItems.isNotEmpty()) {
         item(key = HOME_UPCOMING_SECTION_KEY, contentType = "continue_watching") {
