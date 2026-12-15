@@ -903,7 +903,7 @@ fun MetaDetailsScreen(
                     }
                 }
                 val manualPlayHandler = onPlayManually
-                val showManualPlayOption = manualPlayHandler != null && StreamAutoPlayPolicy.isEffectivelyEnabled(playerSettingsUiState)
+                val showManualPlayOption = manualPlayHandler != null && playbackAvailability.canStream(meta.type, primaryVideoId)
                 val onPrimaryPlayLongClick: (() -> Unit)? = manualPlayHandler
                     ?.takeIf { !shufflePoolEmpty && showManualPlayOption && playbackAvailability.canStream(meta.type, primaryVideoId) }
                     ?.let { manualPlay ->
@@ -1276,6 +1276,8 @@ fun MetaDetailsScreen(
                                                             shuffleEnabled = shuffleSettings.enabled,
                                                             onPlayClick = onPrimaryPlayClick,
                                                             onPlayLongClick = if (showManualPlayOption) onPrimaryPlayLongClick else null,
+                    onSourcesClick = if (showManualPlayOption) onPrimaryPlayLongClick else null,
+                                                            onSourcesClick = if (showManualPlayOption) onPrimaryPlayLongClick else null,
                                                             onShuffleClick = onShuffleClick,
                                                             onWatchedClick = toggleWatched,
                                                             onSaveClick = toggleSaved,
