@@ -79,6 +79,73 @@ object CollectionRepository {
         rawCollectionsJson = JsonArray(emptyList())
     }
 
+
+    /**
+     * Adds the built-in FilmTár streaming collection once the FilmTár HU manifest
+     * has loaded. Existing user collections and edits are never overwritten.
+     */
+    fun ensureFilmTarStreamingCollection() {
+        ensureLoaded()
+        if (_collections.value.any { it.id == FILMTAR_STREAMING_COLLECTION_ID }) return
+
+        val addon = AddonRepository.uiState.value.addons.enabledAddons()
+            .firstOrNull { it.manifest?.id == FILMTAR_HU_ADDON_ID } ?: return
+        val manifest = addon.manifest ?: return
+        val availableCatalogIds = manifest.catalogs.mapTo(mutableSetOf()) { it.id }
+        val providers = listOf(
+            StreamingProviderSeed("netflix", "Netflix"),
+            StreamingProviderSeed("max", "HBO Max"),
+            StreamingProviderSeed("disney", "Disney+"),
+            StreamingProviderSeed("prime", "Prime Video"),
+            StreamingProviderSeed("skyshowtime", "SkyShowtime"),
+            StreamingProviderSeed("appletv", "Apple TV+"),
+        )
+        if (providers.any { provider ->
+                "hu-stream-${provider.slug}-popular-movies" !in availableCatalogIds ||
+                    "hu-stream-${provider.slug}-popular-series" !in availableCatalogIds
+            }
+        ) return
+
+        val folders = providers.map { provider ->
+            val logoFile = when (provider.slug) {
+                "max" -> "hbomax"
+                else -> provider.slug
+            }
+            CollectionFolder(
+                id = "filmtar-streaming-${provider.slug}",
+                title = provider.name,
+                coverImageUrl = "https://raw.githubusercontent.com/Kafcbd/tv/main/apps/filmtar-android/public/streaming-logos/$logoFile.svg",
+                coverBackgroundColorHex = "#000000",
+                tileShape = "landscape",
+                sources = listOf(
+                    CollectionSource(
+                        addonId = FILMTAR_HU_ADDON_ID,
+                        type = "movie",
+                        catalogId = "hu-stream-${provider.slug}-popular-movies",
+                        title = "${provider.name} - Filmek",
+                    ),
+                    CollectionSource(
+                        addonId = FILMTAR_HU_ADDON_ID,
+                        type = "series",
+                        catalogId = "hu-stream-${provider.slug}-popular-series",
+                        title = "${provider.name} - Sorozatok",
+                    ),
+                ),
+            )
+        }
+
+        addCollection(
+            Collection(
+                id = FILMTAR_STREAMING_COLLECTION_ID,
+                title = "Streaming",
+                pinToTop = true,
+                viewMode = "TABBED_GRID",
+                showAllTab = false,
+                folders = folders,
+            ),
+        )
+    }
+
     fun getCollection(id: String): Collection? =
         _collections.value.find { it.id == id }
 
@@ -341,3 +408,12 @@ private fun CollectionImportModelError.localizedMessage(): String =
                 getString(Res.string.collections_import_error_source_blank_fields, sourceIndex, folderTitle)
         }
     }
+
+
+private const val FILMTAR_HU_ADDON_ID = "org.nuvio.magyar.http"
+private const val FILMTAR_STREAMING_COLLECTION_ID = "filmtar-streaming"
+
+private data class StreamingProviderSeed(
+    val slug: String,
+    val name: String,
+)
