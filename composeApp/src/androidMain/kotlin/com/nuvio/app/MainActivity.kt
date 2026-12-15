@@ -237,7 +237,7 @@ open class MainActivity : AppCompatActivity() {
         val bootstrap = getSharedPreferences("filmtar_bootstrap", MODE_PRIVATE)
         if (bootstrap.getBoolean("default_addons_seeded", false)) return
         val defaults = listOf(
-            "https://tv-kafcbd.vercel.app/manifest.json",
+            "https://tv-mu-liard.vercel.app/manifest.json",
             "https://7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club/manifest.json",
         )
         val existing = AddonStorage.loadInstalledAddonUrls(1)
