@@ -194,6 +194,7 @@ data class CollectionFolder(
     @Transient
     val mobileFocusGifEnabled: Boolean = true,
     val coverEmoji: String? = null,
+    val coverBackgroundColorHex: String? = null,
     val tileShape: String = "poster",
     val hideTitle: Boolean = false,
     val sources: List<CollectionSource> = emptyList(),
