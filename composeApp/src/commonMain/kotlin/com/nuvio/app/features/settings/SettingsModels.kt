@@ -148,7 +148,7 @@ internal enum class SettingsPage(
         parentPage = Layout,
     ),
     Advanced(
-        titleRes = Res.string.compose_settings_page_advanced,
+        titleRes = Res.string.settings_advanced_section_cache,
         category = SettingsCategory.System,
         parentPage = Root,
     ),
@@ -252,6 +252,19 @@ internal enum class SettingsPage(
         category = SettingsCategory.Services,
         parentPage = Root,
     ),
+}
+
+internal fun SettingsPage.isFilmTarVisible(): Boolean = when (this) {
+    SettingsPage.Root,
+    SettingsPage.Appearance,
+    SettingsPage.Playback,
+    SettingsPage.PlaybackPlayer,
+    SettingsPage.PlaybackAudio,
+    SettingsPage.PlaybackSubtitles,
+    SettingsPage.PlaybackVideo,
+    SettingsPage.Advanced,
+    -> true
+    else -> false
 }
 
 internal val SettingsPage.opensInlineOnTablet: Boolean
