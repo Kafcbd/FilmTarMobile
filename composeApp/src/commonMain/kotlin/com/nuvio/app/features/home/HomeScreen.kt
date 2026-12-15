@@ -173,6 +173,9 @@ fun HomeScreen(
         }
     }
     val collections by CollectionRepository.collections.collectAsStateWithLifecycle()
+    LaunchedEffect(collections) {
+        HomeCatalogSettingsRepository.syncCollections(collections)
+    }
     val continueWatchingPreferences by ContinueWatchingPreferencesRepository.uiState.collectAsStateWithLifecycle()
     val watchedUiState by WatchedRepository.uiState.collectAsStateWithLifecycle()
     val fullyWatchedSeriesKeys by WatchedRepository.fullyWatchedSeriesKeys.collectAsStateWithLifecycle()
