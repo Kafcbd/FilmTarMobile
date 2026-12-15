@@ -68,6 +68,7 @@ internal fun StreamCard(
     isCurrent: Boolean = false,
     currentLabel: String? = null,
     outlined: Boolean = false,
+    serverNumber: Int = 1,
 ) {
     val partyLabel = if (isCurrent) null else LocalStreamHighlight.current(stream)
     val cardShape = RoundedCornerShape(12.dp)
@@ -123,39 +124,17 @@ internal fun StreamCard(
                 Spacer(modifier = Modifier.height(6.dp))
             }
 
-            StreamNameWithInstantService(
-                stream = stream,
-                appendInstantServiceToDefaultName = appendInstantServiceToDefaultName,
-            ) {
-                if (isCurrent && !currentLabel.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    CurrentStreamBadge(label = currentLabel)
-                }
-                if (partyLabel != null) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = partyLabel,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-
-            val subtitle = stream.streamSubtitle
-            if (!subtitle.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 12.sp,
-                        lineHeight = 18.sp,
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                text = stream.publicServerDescription(serverNumber),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 20.sp,
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
 
             if (hasBadges && badgePlacement == StreamBadgePlacement.BOTTOM) {
                 Spacer(modifier = Modifier.height(5.dp))
@@ -168,31 +147,7 @@ internal fun StreamCard(
             }
         }
 
-        if (showAddonLogo) {
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (!stream.addonLogo.isNullOrBlank()) {
-                    AsyncImage(
-                        model = stream.addonLogo,
-                        contentDescription = stream.addonName,
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(RoundedCornerShape(6.dp)),
-                        contentScale = ContentScale.Fit,
-                    )
-                }
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = stream.addonName,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
+
     }
 }
 
@@ -320,4 +275,17 @@ private fun StreamItem.instantServiceLabel(): String? {
         .ifBlank { status.providerName.trim() }
         .ifBlank { DebridProviders.displayName(status.providerId) }
     return "- $providerLabel Instant"
+}
+
+
+private fun StreamItem.publicServerDescription(serverNumber: Int): String {
+    val metadata = listOfNotNull(name, title, description, behaviorHints.filename).joinToString(" ").lowercase()
+    val resolution = Regex("(?<![0-9])(2160|1440|1080|720|576|540|480|360)p?(?![0-9])")
+        .find(metadata)?.value?.let { if (it.endsWith("p")) it else "${it}p" }
+    val language = when {
+        listOf("magyar szinkron", "szinkron", "dub", "hun dub", "hu-dub").any(metadata::contains) -> "Magyar szinkron"
+        listOf("magyar felirat", "felirat", "subtitle", "sub").any(metadata::contains) -> "Magyar felirat"
+        else -> null
+    }
+    return listOfNotNull("${serverNumber}. szerver", resolution, language).joinToString(" • ")
 }

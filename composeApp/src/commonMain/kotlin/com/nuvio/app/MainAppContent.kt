@@ -1432,6 +1432,22 @@ internal fun MainAppContent(
                                         ),
                                     )
                                 },
+                                onLiveTvChannelPlay = { title, streamId, logo ->
+                                    val launchId = StreamLaunchStore.put(
+                                        StreamLaunch(
+                                            profileId = activePlaybackProfileId,
+                                            type = "tv",
+                                            videoId = streamId,
+                                            parentMetaId = streamId,
+                                            parentMetaType = "tv",
+                                            title = title,
+                                            logo = logo,
+                                            manualSelection = true,
+                                            startFromBeginning = true,
+                                        ),
+                                    )
+                                    navController.navigate(StreamRoute(launchId = launchId, title = title))
+                                },
                                 onPosterClick = navController::openPreview,
                                 onPosterLongClick = { meta ->
                                     openPosterActions(PosterActionTarget(preview = meta))

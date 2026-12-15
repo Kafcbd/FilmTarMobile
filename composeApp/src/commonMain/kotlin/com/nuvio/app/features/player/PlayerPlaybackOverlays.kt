@@ -138,7 +138,7 @@ internal fun BoxScope.PlayerPlaybackOverlays(
             visible = showNextEpisodeCard || nextEpisodeAutoPlaySearching || nextEpisodeAutoPlayCountdown != null ||
                 stillWatchingCountdown != null,
             isAutoPlaySearching = nextEpisodeAutoPlaySearching,
-            autoPlaySourceName = nextEpisodeAutoPlaySourceName,
+            autoPlaySourceName = null,
             autoPlayCountdownSec = nextEpisodeAutoPlayCountdown,
             stillWatchingCountdownSec = stillWatchingCountdown,
             blurred = blurUnwatchedEpisodes && nextEpisodeInfo?.isWatched == false,

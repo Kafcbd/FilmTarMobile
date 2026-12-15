@@ -853,7 +853,7 @@ private fun LazyListScope.streamSection(
                     stream = stream,
                 )
             },
-        ) { _, stream ->
+        ) { itemIndex, stream ->
             val isSelectable = stream.isSelectableForPlayback(debridEnabled)
             val isUnsupportedTorrentStream =
                 stream.needsLocalDebridResolve &&
@@ -864,8 +864,9 @@ private fun LazyListScope.streamSection(
                 enabled = isSelectable || isUnsupportedTorrentStream,
                 appendInstantServiceToDefaultName = appendInstantServiceToDefaultName,
                 showFileSizeBadges = showFileSizeBadges,
-                showAddonLogo = showAddonLogo,
+                showAddonLogo = false,
                 badgePlacement = badgePlacement,
+                serverNumber = itemIndex + 1,
                 onClick = {
                     if (isSelectable) {
                         onStreamSelected(stream, resumePositionMs, resumeProgressFraction)
@@ -927,7 +928,7 @@ private fun StreamSectionHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
-            text = addonName,
+            text = "Elérhető szerverek",
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
@@ -951,7 +952,7 @@ private fun StreamSourceHeader(
     modifier: Modifier = Modifier,
 ) {
     Text(
-        text = sourceName,
+        text = "További szerverek",
         modifier = modifier.padding(horizontal = 12.dp, vertical = 6.dp),
         style = MaterialTheme.typography.labelLarge.copy(
             fontSize = 12.sp,

@@ -70,6 +70,7 @@ internal data class AppTabRequests(
 internal data class AppTabActions(
     val onCatalogClick: ((HomeCatalogSection) -> Unit)? = null,
     val onLiveTvCatalogClick: ((String, String, CatalogTarget) -> Unit)? = null,
+    val onLiveTvChannelPlay: ((String, String, String?) -> Unit)? = null,
     val onPosterClick: ((MetaPreview) -> Unit)? = null,
     val onPosterLongClick: ((MetaPreview) -> Unit)? = null,
     val onLibraryPosterClick: ((LibraryItem) -> Unit)? = null,
@@ -148,7 +149,7 @@ internal fun AppTabHost(
             AppScreenTab.LiveTV -> {
                 LiveTvScreen(
                     modifier = Modifier.fillMaxSize(),
-                    onCatalogClick = actions.onLiveTvCatalogClick ?: { _, _, _ -> },
+                    onChannelClick = actions.onLiveTvChannelPlay ?: { _, _, _ -> },
                 )
             }
 

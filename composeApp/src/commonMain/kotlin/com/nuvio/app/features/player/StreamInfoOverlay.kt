@@ -58,32 +58,19 @@ internal fun StreamInfoOverlay(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             StreamInfoSection(stringResource(Res.string.stream_info_section_source)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (!addonLogo.isNullOrBlank()) {
-                        AsyncImage(
-                            model = addonLogo,
-                            contentDescription = addonName,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(32.dp).clip(RoundedCornerShape(6.dp)),
-                        )
-                        Spacer(Modifier.width(12.dp))
-                    }
-                    Column {
-                        Text(
-                            text = addonName,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (streamName.isNotBlank() && streamName != addonName) {
-                            StreamInfoSecondaryText(streamName)
-                        }
-                    }
-                }
-                if (!streamDescription.isNullOrBlank()) {
-                    StreamInfoSecondaryText(streamDescription, Modifier.padding(top = 2.dp))
+                Text(
+                    text = "1. szerver",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
+                )
+                val resolution = if (mediaInfo.videoWidth != null && mediaInfo.videoHeight != null) {
+                    formatResolution(mediaInfo.videoWidth, mediaInfo.videoHeight)
+                } else null
+                val language = audioTrack?.language?.takeIf { it.isNotBlank() }?.let(::languageLabelForCode)
+                StreamInfoRow {
+                    StreamInfoItem(stringResource(Res.string.stream_info_resolution), resolution)
+                    StreamInfoItem(stringResource(Res.string.stream_info_language), language)
                 }
                 if (playbackEngine != null || serverPlayback != null) {
                     Spacer(Modifier.height(6.dp))
