@@ -114,14 +114,7 @@ private fun watchPartyRow(onClick: () -> Unit): (() -> Unit)? {
 }
 
 private fun SettingsPage.isEnabledByPolicy(): Boolean =
-    when (this) {
-        SettingsPage.SupportersContributors -> AppFeaturePolicy.supportersContributorsPageEnabled
-        SettingsPage.PlaybackP2p -> P2pSettingsRepository.isVisible
-        SettingsPage.Usenet, SettingsPage.UsenetSorting, SettingsPage.UsenetDiagnostics, SettingsPage.UsenetStats ->
-            UsenetRepository.isSupported
-        SettingsPage.PlaybackBuffer -> !isIos
-        else -> true
-    }
+    isFilmTarVisible()
 
 @Composable
 private fun settingsPageTitles(): Map<SettingsPage, String> {
