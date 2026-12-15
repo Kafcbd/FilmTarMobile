@@ -1,6 +1,9 @@
 package com.nuvio.app
 
 import android.content.Intent
+import android.os.Build
+import android.os.LocaleList
+import android.app.LocaleManager
 import android.content.res.Configuration
 import com.nuvio.app.features.audiosync.AudioSyncFallback
 import com.nuvio.app.features.autosync.AutoSyncPreferencesAndroid
@@ -10,6 +13,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.nuvio.app.core.auth.AuthStorage
@@ -94,6 +99,7 @@ open class MainActivity : AppCompatActivity() {
         SentrySettingsStorage.initialize(applicationContext)
         SentryInitializer.start(application)
         super.onCreate(savedInstanceState)
+        ensureHungarianDefaultLocale()
         AutoSyncPreferencesAndroid.initialize(applicationContext) // AutoSync hook
         AudioSyncFallback.initialize(applicationContext)
         window.setBackgroundDrawableResource(R.color.nuvio_background)
@@ -101,6 +107,7 @@ open class MainActivity : AppCompatActivity() {
         SyncClientIdentityStorage.initialize(applicationContext)
         AddonHttpClientProvider.initialize(applicationContext)
         AddonStorage.initialize(applicationContext)
+        installFilmTarDefaultAddonsOnFirstLaunch()
         AuthStorage.initialize(applicationContext)
         ServerConfigurationStorage.initialize(applicationContext)
         LibraryStorage.initialize(applicationContext)
@@ -211,6 +218,31 @@ open class MainActivity : AppCompatActivity() {
             return
         }
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    }
+
+    /** FilmTár defaults fresh installations to Hungarian while respecting user locale changes. */
+    private fun ensureHungarianDefaultLocale() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val localeManager = getSystemService(LocaleManager::class.java)
+            if (localeManager.applicationLocales.isEmpty) {
+                localeManager.applicationLocales = LocaleList.forLanguageTags("hu-HU")
+            }
+        } else if (AppCompatDelegate.getApplicationLocales().isEmpty) {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("hu-HU"))
+        }
+    }
+
+    /** Seed default catalogs once; preserve user-installed addons and later removals. */
+    private fun installFilmTarDefaultAddonsOnFirstLaunch() {
+        val bootstrap = getSharedPreferences("filmtar_bootstrap", MODE_PRIVATE)
+        if (bootstrap.getBoolean("default_addons_seeded", false)) return
+        val defaults = listOf(
+            "https://tv-kafcbd.vercel.app/manifest.json",
+            "https://7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club/manifest.json",
+        )
+        val existing = AddonStorage.loadInstalledAddonUrls(1)
+        AddonStorage.saveInstalledAddonUrls(1, (existing + defaults).distinct())
+        bootstrap.edit().putBoolean("default_addons_seeded", true).apply()
     }
 
     private fun handleIncomingAppIntent(intent: Intent?) {
