@@ -40,6 +40,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -135,12 +136,13 @@ fun FolderDetailScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(if (folder?.coverBackgroundColorHex.equals("#000000", ignoreCase = true)) Color.Black else MaterialTheme.colorScheme.background),
     ) {
         if (coverImageUrl != null && heroHeight > 0.dp) {
             FolderCoverImage(
                 imageUrl = coverImageUrl,
                 title = folder.title,
+                blackBackground = folder.coverBackgroundColorHex.equals("#000000", ignoreCase = true),
                 modifier = Modifier.height(heroHeight),
             )
         }
@@ -202,6 +204,7 @@ fun FolderDetailScreen(
 private fun FolderCoverImage(
     imageUrl: String,
     title: String,
+    blackBackground: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     AsyncImage(
@@ -209,8 +212,9 @@ private fun FolderCoverImage(
         contentDescription = title,
         modifier = modifier
             .fillMaxWidth()
-            .height(FolderCoverHeight),
-        contentScale = ContentScale.Crop,
+            .height(FolderCoverHeight)
+            .background(if (blackBackground) Color.Black else Color.Transparent),
+        contentScale = if (blackBackground) ContentScale.Fit else ContentScale.Crop,
     )
 }
 
