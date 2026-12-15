@@ -64,7 +64,7 @@ internal fun ProviderFilterRow(
     },
     filterChip: @Composable (AddonStreamGroup?, Boolean, () -> Unit) -> Unit = { group, isSelected, onClick ->
         FilterChip(
-            label = group?.addonName ?: stringResource(Res.string.collections_tab_all),
+            label = group?.let { "Szerver ${groups.indexOf(it) + 1}" } ?: stringResource(Res.string.collections_tab_all),
             isSelected = isSelected,
             onClick = onClick,
         )

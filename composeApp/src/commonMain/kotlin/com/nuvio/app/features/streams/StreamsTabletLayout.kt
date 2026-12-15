@@ -370,10 +370,8 @@ private fun ActiveScrapersStatusBlock(
     groups: List<AddonStreamGroup>,
     modifier: Modifier = Modifier,
 ) {
-    val activeScrapers = remember(groups) {
-        groups.filter { it.isLoading }.map { it.addonName }.distinct()
-    }
-    if (activeScrapers.isEmpty()) return
+    val activeScraperCount = remember(groups) { groups.count { it.isLoading } }
+    if (activeScraperCount == 0) return
 
     Column(
         modifier = modifier
@@ -395,24 +393,22 @@ private fun ActiveScrapersStatusBlock(
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            activeScrapers.forEach { addonName ->
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
-                ) {
-                    Text(
-                        text = addonName,
-                        modifier = Modifier.shimmer(),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Normal,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            ) {
+                Text(
+                    text = "Szerverek keresése…",
+                    modifier = Modifier.shimmer(),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Normal,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
             }
         }
     }

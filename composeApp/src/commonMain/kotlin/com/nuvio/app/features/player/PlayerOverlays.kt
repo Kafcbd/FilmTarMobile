@@ -240,7 +240,7 @@ internal fun PauseMetadataOverlay(
             val episodeInfo = if (isEpisode && seasonNumber != null && episodeNumber != null) {
                 stringResource(Res.string.compose_player_episode_code_full, seasonNumber, episodeNumber)
             } else {
-                providerName
+                "1. szerver"
             }
 
             Text(
