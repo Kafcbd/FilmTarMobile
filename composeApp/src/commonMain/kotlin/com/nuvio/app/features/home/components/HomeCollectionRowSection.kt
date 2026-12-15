@@ -135,7 +135,11 @@ private fun CollectionFolderCard(
                 ),
             shape = shapeCorner,
             colors = CardDefaults.cardColors(
-                containerColor = if (folder.coverBackgroundColorHex.equals("#000000", ignoreCase = true)) {\n                    Color.Black\n                } else {\n                    MaterialTheme.colorScheme.surface\n                },
+                containerColor = if (folder.coverBackgroundColorHex.equals("#000000", ignoreCase = true)) {
+                    Color.Black
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
             ),
             elevation = CardDefaults.cardElevation(
                 defaultElevation = 2.dp,
@@ -151,7 +155,11 @@ private fun CollectionFolderCard(
                             imageUrl = imageUrl,
                             contentDescription = folder.title,
                             modifier = Modifier.fillMaxSize(),
-                            contentScale = if (folder.coverBackgroundColorHex.equals("#000000", ignoreCase = true)) {\n                                ContentScale.Fit\n                            } else {\n                                ContentScale.Crop\n                            },
+                            contentScale = if (folder.coverBackgroundColorHex.equals("#000000", ignoreCase = true)) {
+                                ContentScale.Fit
+                            } else {
+                                ContentScale.Crop
+                            },
                             animateIfPossible = animateGifs &&
                                 isAnimatedCollectionFolderImage(folder, imageUrl) &&
                                 LocalScreenActive.current,
