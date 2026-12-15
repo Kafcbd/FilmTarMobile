@@ -1,5 +1,6 @@
 package com.nuvio.app.features.home.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -35,6 +37,8 @@ import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
 import com.nuvio.app.features.collection.Collection
 import com.nuvio.app.features.collection.CollectionFolder
 import com.nuvio.app.features.home.PosterShape
+import nuvio.composeapp.generated.resources.Res
+import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun HomeCollectionRowSection(
@@ -99,6 +103,16 @@ private fun CollectionFolderCard(
     onClick: (() -> Unit)? = null,
 ) {
     val posterCardStyle = rememberPosterCardStyleUiState()
+    val logoKey = "${folder.title} ${folder.id}".lowercase()
+    val streamingLogo = when {
+        "netflix" in logoKey -> Res.drawable.netflix
+        "max" in logoKey || "hbo" in logoKey -> Res.drawable.hbomax
+        "disney" in logoKey -> Res.drawable.disneyplus
+        "prime" in logoKey -> Res.drawable.primevideo
+        "skyshowtime" in logoKey -> Res.drawable.skyshowtime
+        "apple" in logoKey -> Res.drawable.appletv
+        else -> null
+    }
     val isLandscapeMode = posterCardStyle.catalogLandscapeModeEnabled
     val shape = if (isLandscapeMode) PosterShape.Landscape else folder.posterShape
     val cardWidth: Dp
@@ -150,6 +164,14 @@ private fun CollectionFolderCard(
                 contentAlignment = Alignment.Center,
             ) {
                 when {
+                    streamingLogo != null -> {
+                        Image(
+                            painter = painterResource(streamingLogo),
+                            contentDescription = folder.title,
+                            modifier = Modifier.fillMaxSize().padding(18.dp),
+                            contentScale = ContentScale.Fit,
+                        )
+                    }
                     !imageUrl.isNullOrBlank() -> {
                         CollectionCardRemoteImage(
                             imageUrl = imageUrl,
