@@ -2,6 +2,7 @@ package com.nuvio.app.features.profiles
 
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.network.ServerConfigurationRepository
+import com.nuvio.app.features.addons.fetchAddonResponseText
 import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.features.membership.CosmeticEntitlement
 import com.nuvio.app.features.membership.MemberAccessRepository
@@ -33,6 +34,13 @@ import kotlin.time.TimeSource
 
 private const val MemberAvatarBucket = "membership-profile-avatars"
 private val AvatarCatalogRefreshInterval = 15.minutes
+
+@Serializable
+private data class FilmTarAvatarSourceItem(
+    val name: String,
+    val category: String,
+    val url: String,
+)
 
 @Serializable
 private data class StoredAvatarCatalogPayload(
@@ -166,20 +174,77 @@ object AvatarRepository {
         try {
             val result = SupabaseProvider.client.postgrest.rpc("get_avatar_catalog")
             val items = result.decodeList<AvatarCatalogItem>()
-            standardCatalog = items.filter { it.isActive }.sortedWith(
-                compareBy({ it.category }, { it.sortOrder }),
-            )
-            standardLoaded = true
+            val activeItems = items.filter { it.isActive }
+            standardCatalog = if (activeItems.isNotEmpty()) {
+                activeItems.sortedWith(compareBy({ it.category }, { it.sortOrder }))
+            } else {
+                fetchFilmTarAvatarFallback()
+            }
+            standardLoaded = standardCatalog.isNotEmpty()
             lastStandardRefresh = TimeSource.Monotonic.markNow()
             publishCatalog()
             saveCachedCatalog()
+            ensurePrimaryProfileAvatar()
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            log.e(error) { "Failed to fetch avatar catalog" }
+            log.e(error) { "Failed to fetch avatar catalog; trying FilmTár fallback" }
+            runCatching { fetchFilmTarAvatarFallback() }
+                .onSuccess { fallback ->
+                    if (fallback.isNotEmpty()) {
+                        standardCatalog = fallback
+                        standardLoaded = true
+                        lastStandardRefresh = TimeSource.Monotonic.markNow()
+                        publishCatalog()
+                        saveCachedCatalog()
+                        ensurePrimaryProfileAvatar()
+                    }
+                }
+                .onFailure { fallbackError ->
+                    log.e(fallbackError) { "Failed to fetch FilmTár avatar fallback" }
+                }
         } finally {
             standardFetchInFlight = false
         }
+    }
+
+    private suspend fun fetchFilmTarAvatarFallback(): List<AvatarCatalogItem> {
+        val payload = fetchAddonResponseText(
+            "https://tv-mu-liard.vercel.app/avatars/avatars.json",
+        )
+        val sourceItems = json.decodeFromString<List<FilmTarAvatarSourceItem>>(payload)
+        return sourceItems.mapIndexed { index, item ->
+            val category = item.category.trim().lowercase()
+            val slug = item.name.trim().lowercase()
+                .replace(Regex("[^a-z0-9]+"), "_")
+                .trim('_')
+            AvatarCatalogItem(
+                id = "filmtar-$category-$slug",
+                displayName = item.name,
+                storagePath = item.url,
+                category = category,
+                sortOrder = index,
+                isActive = true,
+            )
+        }.filter { it.storagePath.startsWith("https://") }
+            .sortedWith(compareBy({ it.category }, { it.sortOrder }))
+    }
+
+    suspend fun ensurePrimaryProfileAvatar() {
+        val primary = ProfileRepository.state.value.profiles
+            .firstOrNull { it.profileIndex == 1 } ?: return
+        if (!primary.avatarId.isNullOrBlank() || !primary.avatarUrl.isNullOrBlank()) return
+        val starter = standardCatalog.firstOrNull() ?: return
+        ProfileRepository.updateProfile(
+            profileIndex = 1,
+            name = primary.name,
+            avatarColorHex = primary.avatarColorHex,
+            avatarId = starter.id,
+            avatarUrl = null,
+            profileBackgroundId = primary.profileBackgroundId,
+            profileBackgroundUrl = primary.profileBackgroundUrl,
+            usesPrimaryAddons = true,
+        )
     }
 
     private suspend fun fetchMemberCatalog() {

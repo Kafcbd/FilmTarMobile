@@ -939,7 +939,8 @@ fun HomeScreen(
         homeSettingsUiState.items.filter { item ->
             item.enabled &&
                 !item.key.contains(":hu-stream-") &&
-                !item.key.contains(":hu-live-")
+                !item.key.contains(":hu-live-") &&
+                !item.isDuplicateStreamingOrLiveCatalog()
         }
     }
     val keyedEnabledHomeItems = remember(enabledHomeItems) {
@@ -1340,6 +1341,21 @@ private fun LazyListScope.homeContinueWatchingSections(
             )
         }
     }
+}
+
+
+private fun HomeCatalogSettingsItem.isDuplicateStreamingOrLiveCatalog(): Boolean {
+    if (isCollection) return false
+    val identity = listOf(key, defaultTitle, customTitle, addonName)
+        .joinToString(" ")
+        .lowercase()
+        .replace("+", " plus ")
+    val isLiveTv = identity.contains("hu-live-") ||
+        identity.contains("élő tv") || identity.contains("elo tv") ||
+        identity.contains("live tv") || identity.contains("live television")
+    if (isLiveTv) return true
+    val providers = listOf("netflix", "hbo max", "max", "disney", "prime video", "skyshowtime", "apple tv")
+    return providers.any { provider -> identity.contains(provider) }
 }
 
 private const val HOME_CATALOG_PREVIEW_LIMIT = 18
