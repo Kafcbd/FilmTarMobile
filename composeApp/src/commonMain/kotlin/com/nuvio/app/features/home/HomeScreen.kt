@@ -151,6 +151,11 @@ fun HomeScreen(
     val addonSignals by AddonRepository.uiState.collectMappedAsState { state ->
         state.addons.enabledAddons().toHomeAddonSignals()
     }
+    LaunchedEffect(addonSignals.metaProviderReadinessKey) {
+        if (addonSignals.hasActiveAddons) {
+            CollectionRepository.ensureFilmTarStreamingCollection()
+        }
+    }
     val homeUiState by HomeRepository.uiState.collectAsStateWithLifecycle()
     HomeHeroMetaLoadEffect(homeUiState.heroItems)
     val homeSettingsUiState by remember {
@@ -928,7 +933,11 @@ fun HomeScreen(
         homeUiState.sections.associateBy(HomeCatalogSection::key)
     }
     val enabledHomeItems = remember(homeSettingsUiState.items) {
-        homeSettingsUiState.items.filter { it.enabled }
+        homeSettingsUiState.items.filter { item ->
+            item.enabled &&
+                !item.key.contains(":hu-stream-") &&
+                !item.key.contains(":hu-live-")
+        }
     }
     val keyedEnabledHomeItems = remember(enabledHomeItems) {
         enabledHomeItems.withDuplicateSafeLazyKeys(HomeCatalogSettingsItem::key)
