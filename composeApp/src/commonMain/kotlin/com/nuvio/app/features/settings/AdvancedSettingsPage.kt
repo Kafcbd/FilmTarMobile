@@ -59,59 +59,6 @@ internal fun LazyListScope.advancedSettingsContent(
 ) {
     item {
         SettingsSection(
-            title = stringResource(Res.string.settings_advanced_section_startup),
-            isTablet = isTablet,
-        ) {
-            SettingsGroup(isTablet = isTablet) {
-                SettingsSwitchRow(
-                    title = stringResource(Res.string.settings_advanced_remember_last_profile),
-                    description = stringResource(Res.string.settings_advanced_remember_last_profile_description),
-                    checked = rememberLastProfileEnabled,
-                    isTablet = isTablet,
-                    onCheckedChange = ProfileRepository::setRememberLastProfileEnabled,
-                )
-            }
-        }
-    }
-    if (SentrySettingsRepository.isSupported) {
-        item {
-            val sentryEnabledFlow = remember {
-                SentrySettingsRepository.ensureLoaded()
-                SentrySettingsRepository.enabled
-            }
-            val sentryEnabled by sentryEnabledFlow.collectAsStateWithLifecycle()
-            var showSentryDialog by rememberSaveable { mutableStateOf(false) }
-
-            SettingsSection(
-                title = stringResource(Res.string.settings_advanced_section_diagnostics),
-                isTablet = isTablet,
-            ) {
-                SettingsGroup(isTablet = isTablet) {
-                    SettingsSwitchRow(
-                        title = stringResource(Res.string.settings_advanced_sentry_reports),
-                        description = stringResource(Res.string.settings_advanced_sentry_reports_subtitle),
-                        checked = sentryEnabled,
-                        isTablet = isTablet,
-                        onCheckedChange = { showSentryDialog = true },
-                    )
-                }
-            }
-
-            if (showSentryDialog) {
-                SentrySettingsDialog(
-                    enabled = sentryEnabled,
-                    onConfirm = {
-                        SentrySettingsRepository.setEnabled(!sentryEnabled)
-                    },
-                    onDismiss = {
-                        showSentryDialog = false
-                    },
-                )
-            }
-        }
-    }
-    item {
-        SettingsSection(
             title = stringResource(Res.string.settings_advanced_section_cache),
             isTablet = isTablet,
         ) {
