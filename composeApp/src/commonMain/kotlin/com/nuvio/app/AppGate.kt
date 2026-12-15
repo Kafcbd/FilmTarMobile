@@ -332,16 +332,17 @@ internal fun AppGate(
         if (handleRememberedStartup(profiles, syncOnEnter)) return
 
         autoSkipProfileSelection = true
-        if (profiles.size == 1) {
+        if (profiles.size == 1 && syncOnEnter) {
             val onlyProfile = profiles.first()
             if (onlyProfile.pinEnabled) {
                 gateScreen = AppGateScreen.ProfileSelection.name
                 return
             }
-            selectProfile(onlyProfile, sync = syncOnEnter)
+            selectProfile(onlyProfile, sync = true)
             gateScreen = AppGateScreen.Main.name
             autoSkipProfileSelection = false
         } else {
+            autoSkipProfileSelection = false
             gateScreen = AppGateScreen.ProfileSelection.name
         }
     }
@@ -367,13 +368,10 @@ internal fun AppGate(
                 }
             }
             is AuthState.Unauthenticated -> {
-                if (allowCachedProfileAccess) {
-                    enterProfileGate(cachedProfiles, syncOnEnter = false)
-                } else {
-                    ProfileRepository.clearInMemory()
-                    profileSelectionLoading = false
-                    gateScreen = AppGateScreen.Auth.name
-                }
+                ProfileRepository.ensureLocalProfile()
+                profileSelectionLoading = false
+                autoSkipProfileSelection = false
+                enterProfileGate(ProfileRepository.state.value.profiles, syncOnEnter = false)
             }
             is AuthState.Authenticated -> {
                 val authenticatedState = authState as AuthState.Authenticated
