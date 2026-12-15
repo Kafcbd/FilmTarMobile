@@ -1,6 +1,5 @@
 package com.nuvio.app.features.home.components
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -17,6 +16,9 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -38,7 +40,6 @@ import com.nuvio.app.features.collection.Collection
 import com.nuvio.app.features.collection.CollectionFolder
 import com.nuvio.app.features.home.PosterShape
 import nuvio.composeapp.generated.resources.Res
-import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun HomeCollectionRowSection(
@@ -104,14 +105,18 @@ private fun CollectionFolderCard(
 ) {
     val posterCardStyle = rememberPosterCardStyleUiState()
     val logoKey = "${folder.title} ${folder.id}".lowercase()
-    val streamingLogo = when {
-        "netflix" in logoKey -> Res.drawable.netflix
-        "max" in logoKey || "hbo" in logoKey -> Res.drawable.hbomax
-        "disney" in logoKey -> Res.drawable.disneyplus
-        "prime" in logoKey -> Res.drawable.primevideo
-        "skyshowtime" in logoKey -> Res.drawable.skyshowtime
-        "apple" in logoKey -> Res.drawable.appletv
+    val streamingLogoPath = when {
+        "netflix" in logoKey -> "files/netflix.svg"
+        "max" in logoKey || "hbo" in logoKey -> "files/hbomax.svg"
+        "disney" in logoKey -> "files/disneyplus.svg"
+        "prime" in logoKey -> "files/primevideo.svg"
+        "skyshowtime" in logoKey -> "files/skyshowtime.svg"
+        "apple" in logoKey -> "files/appletv.svg"
         else -> null
+    }
+    var streamingLogoUri by remember(streamingLogoPath) { mutableStateOf<String?>(null) }
+    LaunchedEffect(streamingLogoPath) {
+        streamingLogoUri = streamingLogoPath?.let { Res.getUri(it) }
     }
     val isLandscapeMode = posterCardStyle.catalogLandscapeModeEnabled
     val shape = if (isLandscapeMode) PosterShape.Landscape else folder.posterShape
@@ -164,9 +169,9 @@ private fun CollectionFolderCard(
                 contentAlignment = Alignment.Center,
             ) {
                 when {
-                    streamingLogo != null -> {
-                        Image(
-                            painter = painterResource(streamingLogo),
+                    streamingLogoUri != null -> {
+                        AsyncImage(
+                            model = streamingLogoUri,
                             contentDescription = folder.title,
                             modifier = Modifier.fillMaxSize().padding(18.dp),
                             contentScale = ContentScale.Fit,
