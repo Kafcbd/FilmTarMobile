@@ -443,6 +443,7 @@ internal fun MainAppContent(
                 searchFocusRequestCount++
                 searchScrollToTopRequests.tryEmit(Unit)
             }
+            AppScreenTab.LiveTV -> Unit
             AppScreenTab.Library -> libraryScrollToTopRequests.tryEmit(Unit)
             AppScreenTab.Settings -> settingsRootActionRequests.tryEmit(Unit)
         }
@@ -1415,6 +1416,22 @@ internal fun MainAppContent(
                         actions = { isTabletLayout ->
                             AppTabActions(
                                 onCatalogClick = onCatalogClick,
+                                onLiveTvCatalogClick = { title, subtitle, target ->
+                                    val launchId = CatalogLaunchStore.put(
+                                        CatalogLaunch(
+                                            title = title,
+                                            subtitle = subtitle,
+                                            target = target,
+                                        ),
+                                    )
+                                    navController.navigate(
+                                        CatalogRoute(
+                                            launchId = launchId,
+                                            title = title,
+                                            subtitle = subtitle,
+                                        ),
+                                    )
+                                },
                                 onPosterClick = navController::openPreview,
                                 onPosterLongClick = { meta ->
                                     openPosterActions(PosterActionTarget(preview = meta))
@@ -2156,7 +2173,7 @@ internal fun MainAppContent(
 private fun AppRoute?.drawsUnderVerticalBar(selectedTab: AppScreenTab): Boolean =
     when (this) {
         is DetailRoute, is StreamRoute, is PlayerRoute -> true
-        is TabsRoute -> selectedTab == AppScreenTab.Home || selectedTab == AppScreenTab.Library
+        is TabsRoute -> selectedTab == AppScreenTab.Home || selectedTab == AppScreenTab.LiveTV || selectedTab == AppScreenTab.Library
         else -> false
     }
 
