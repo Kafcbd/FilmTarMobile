@@ -72,6 +72,7 @@ private data class StoredProfilePayload(
 )
 
 object ProfileRepository {
+    private const val LOCAL_PROFILE_USER_ID = "filmtar-local";
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val log = Logger.withTag("ProfileRepository")
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -99,6 +100,33 @@ object ProfileRepository {
         applyStoredPayload(stored)
         ThemeSettingsRepository.onProfileChanged()
         return _state.value.profiles.isNotEmpty()
+    }
+
+    fun ensureLocalProfile() {
+        if (_state.value.profiles.isNotEmpty()) return
+        val stored = decodeStoredPayload()
+        if (stored != null && stored.profiles.isNotEmpty()) {
+            loadedCacheForUserId = stored.userId
+            applyStoredPayload(stored)
+            ThemeSettingsRepository.onProfileChanged()
+            return
+        }
+        val profile = NuvioProfile(
+            id = "filmtar-local-1",
+            userId = LOCAL_PROFILE_USER_ID,
+            profileIndex = 1,
+            name = "FilmTár",
+            avatarColorHex = "#1E88E5",
+        )
+        activeProfileIndex = 1
+        loadedCacheForUserId = LOCAL_PROFILE_USER_ID
+        _state.value = ProfileState(
+            profiles = listOf(profile),
+            activeProfile = profile,
+            isLoaded = true,
+        )
+        persist()
+        ThemeSettingsRepository.onProfileChanged()
     }
 
     fun ensureLoaded(userId: String) {
@@ -250,18 +278,15 @@ object ProfileRepository {
         usesPrimaryAddons: Boolean = false,
     ): ProfileCreationResult = profileCreationMutex.withLock {
         val authState = AuthRepository.state.value as? AuthState.Authenticated
-            ?: return@withLock ProfileCreationResult.SignInRequired
-        val existing = if (authState.isAnonymous) {
-            _state.value.profiles
-        } else {
-            pullProfiles()
+        val localOnly = authState == null || authState.isAnonymous
+        val existing = if (localOnly) _state.value.profiles else pullProfiles()
+        if (!localOnly && AuthRepository.state.value != authState) {
+            return@withLock ProfileCreationResult.SignInRequired
         }
-        if (AuthRepository.state.value != authState) return@withLock ProfileCreationResult.SignInRequired
         if (existing == null) return@withLock ProfileCreationResult.Failed
         val occupiedIndexes = existing.map { it.profileIndex }.toSet()
         val nextIndex = (1..MAX_PROFILES).firstOrNull { it !in occupiedIndexes }
             ?: return@withLock ProfileCreationResult.LimitReached
-
         val allPayloads = existing.map { profile ->
             ProfilePushPayload(
                 profileIndex = profile.profileIndex,
@@ -282,11 +307,15 @@ object ProfileRepository {
             avatarId = avatarId,
             avatarUrl = avatarUrl,
         )
-
-        when {
-            pushProfiles(allPayloads) -> ProfileCreationResult.Created
-            AuthRepository.state.value != authState -> ProfileCreationResult.SignInRequired
-            else -> ProfileCreationResult.Failed
+        if (localOnly) {
+            applyPayloadsLocally(allPayloads)
+            ProfileCreationResult.Created
+        } else {
+            when {
+                pushProfiles(allPayloads) -> ProfileCreationResult.Created
+                AuthRepository.state.value != authState -> ProfileCreationResult.SignInRequired
+                else -> ProfileCreationResult.Failed
+            }
         }
     }
 
@@ -452,11 +481,12 @@ object ProfileRepository {
     }
 
     private fun applyPayloadsLocally(payloads: List<ProfilePushPayload>) {
-        val authState = AuthRepository.state.value as? AuthState.Authenticated ?: return
+        val userId = (AuthRepository.state.value as? AuthState.Authenticated)?.userId
+            ?: LOCAL_PROFILE_USER_ID
         val profiles = payloads.map { p ->
             NuvioProfile(
                 id = "",
-                userId = authState.userId,
+                userId = userId,
                 profileIndex = p.profileIndex,
                 name = p.name,
                 avatarColorHex = p.avatarColorHex,
@@ -585,12 +615,13 @@ object ProfileRepository {
     }
 
     private fun persist() {
-        val authState = AuthRepository.state.value as? AuthState.Authenticated ?: return
+        val userId = (AuthRepository.state.value as? AuthState.Authenticated)?.userId
+            ?: LOCAL_PROFILE_USER_ID
         val state = _state.value
         ProfileStorage.savePayload(
             json.encodeToString(
                 StoredProfilePayload(
-                    userId = authState.userId,
+                    userId = userId,
                     activeProfileIndex = activeProfileIndex,
                     hasEverSelectedProfile = state.hasEverSelectedProfile,
                     rememberLastProfileEnabled = state.rememberLastProfileEnabled,
