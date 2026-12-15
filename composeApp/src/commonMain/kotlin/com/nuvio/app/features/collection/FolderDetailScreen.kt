@@ -1,6 +1,7 @@
 package com.nuvio.app.features.collection
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,6 +77,7 @@ import nuvio.composeapp.generated.resources.collections_folder_empty_items
 import nuvio.composeapp.generated.resources.collections_folder_not_found
 import nuvio.composeapp.generated.resources.collections_tab_all
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.painterResource
 
 private val FolderCoverHeight = 176.dp
 
@@ -94,6 +96,15 @@ fun FolderDetailScreen(
     val folder = uiState.folder
     val useNativeNavigation = LocalUseNativeNavigation.current
     val coverImageUrl = folder?.coverImageUrl?.takeIf { it.isNotBlank() }
+    val providerLogo = when (folder?.id) {
+        "filmtar-streaming-netflix" -> Res.drawable.netflix
+        "filmtar-streaming-max" -> Res.drawable.hbomax
+        "filmtar-streaming-disney" -> Res.drawable.disneyplus
+        "filmtar-streaming-prime" -> Res.drawable.primevideo
+        "filmtar-streaming-skyshowtime" -> Res.drawable.skyshowtime
+        "filmtar-streaming-appletv" -> Res.drawable.appletv
+        else -> null
+    }
     val density = LocalDensity.current
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val maxHeroHeightPx = with(density) { FolderCoverHeight.toPx() }
@@ -141,12 +152,25 @@ fun FolderDetailScreen(
             .background(if (folder?.coverBackgroundColorHex.equals("#000000", ignoreCase = true)) Color.Black else MaterialTheme.colorScheme.background),
     ) {
         if (coverImageUrl != null && heroHeight > 0.dp) {
-            FolderCoverImage(
-                imageUrl = coverImageUrl,
-                title = folder.title,
-                blackBackground = folder.coverBackgroundColorHex.equals("#000000", ignoreCase = true),
-                modifier = Modifier.height(heroHeight),
-            )
+            if (providerLogo != null) {
+                Image(
+                    painter = painterResource(providerLogo),
+                    contentDescription = folder?.title,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(heroHeight)
+                        .background(Color.Black)
+                        .padding(horizontal = 28.dp, vertical = 12.dp),
+                    contentScale = ContentScale.Fit,
+                )
+            } else {
+                FolderCoverImage(
+                    imageUrl = coverImageUrl,
+                    title = folder.title,
+                    blackBackground = folder.coverBackgroundColorHex.equals("#000000", ignoreCase = true),
+                    modifier = Modifier.height(heroHeight),
+                )
+            }
         }
 
         if (!useNativeNavigation) {
