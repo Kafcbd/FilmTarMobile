@@ -199,7 +199,7 @@ object FolderDetailRepository {
                     val typeLabel = localizedMediaTypeLabel(catalogSource.type)
                     add(
                         FolderTab(
-                            label = folderCatalogTabLabel(
+                            label = source.title?.takeIf { it.isNotBlank() } ?: folderCatalogTabLabel(
                                 catalogName = catalog?.name ?: catalogSource.catalogId,
                                 typeLabel = typeLabel,
                                 genre = catalogSource.genre,
