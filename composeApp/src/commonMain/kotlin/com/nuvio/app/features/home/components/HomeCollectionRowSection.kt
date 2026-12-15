@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -134,7 +135,7 @@ private fun CollectionFolderCard(
                 ),
             shape = shapeCorner,
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface,
+                containerColor = if (folder.coverBackgroundColorHex.equals("#000000", ignoreCase = true)) {\n                    Color.Black\n                } else {\n                    MaterialTheme.colorScheme.surface\n                },
             ),
             elevation = CardDefaults.cardElevation(
                 defaultElevation = 2.dp,
@@ -150,7 +151,7 @@ private fun CollectionFolderCard(
                             imageUrl = imageUrl,
                             contentDescription = folder.title,
                             modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
+                            contentScale = if (folder.coverBackgroundColorHex.equals("#000000", ignoreCase = true)) {\n                                ContentScale.Fit\n                            } else {\n                                ContentScale.Crop\n                            },
                             animateIfPossible = animateGifs &&
                                 isAnimatedCollectionFolderImage(folder, imageUrl) &&
                                 LocalScreenActive.current,
