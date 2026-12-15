@@ -1004,7 +1004,9 @@ internal fun settingsSearchEntries(
         )
     }
 
-    return entries
+    return entries.filter { entry ->
+        (entry.target as? SettingsSearchTarget.Page)?.page?.isFilmTarVisible() == true
+    }
 }
 
 private data class PlaybackSearchRow(
