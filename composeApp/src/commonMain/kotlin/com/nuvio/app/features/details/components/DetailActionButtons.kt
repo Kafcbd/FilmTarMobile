@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CheckCircleOutline
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -253,6 +254,7 @@ fun DetailActions(
     shuffleEnabled: Boolean,
     onPlayClick: () -> Unit,
     onPlayLongClick: (() -> Unit)?,
+    onSourcesClick: (() -> Unit)? = null,
     onShuffleClick: (() -> Unit)?,
     onWatchedClick: () -> Unit,
     onSaveClick: () -> Unit,
@@ -271,6 +273,15 @@ fun DetailActions(
         playEnabled = playEnabled,
         pinnedAction = shuffleAction?.takeIf { shuffleEnabled },
         secondaryActions = buildList {
+            onSourcesClick?.let { onClick ->
+                add(
+                    DetailSecondaryAction(
+                        label = "Források",
+                        icon = Icons.AutoMirrored.Filled.PlaylistPlay,
+                        onClick = onClick,
+                    ),
+                )
+            }
             if (!shuffleEnabled) shuffleAction?.let(::add)
             add(
                 DetailSecondaryAction(
