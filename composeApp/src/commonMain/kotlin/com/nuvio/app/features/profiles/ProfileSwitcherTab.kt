@@ -149,10 +149,8 @@ fun ProfileSwitcherTab(
             activeProfileIndex = ProfileRepository.state.value.activeProfile?.profileIndex,
             onEditProfile = {},
             onActiveProfileSelected = {
-                scope.launch {
-                    showAlreadyActiveProfileToast(it)
-                    showPopup = false
-                }
+                showPopup = false
+                onProfileSelected(it)
             },
             onPinRequired = { pinProfile = it },
             onProfileSelected = {

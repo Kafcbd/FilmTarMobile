@@ -1,23 +1,23 @@
 package com.nuvio.app.features.home
 
-private val kidsBlockedGenres = listOf(
-    "horror", "thriller", "erotic", "erotikus", "adult", "felnott", "felnőtt",
-    "porn", "szex", "slasher", "gore",
-)
 private val kidsPreferredGenres = listOf(
     "family", "csaladi", "családi", "animation", "animacio", "animáció",
-    "children", "kids", "gyerek", "cartoon",
+    "kids", "gyerek", "children", "cartoon",
 )
-private val kidsBlockedRatings = setOf("R", "NC-17", "X", "AO", "TV-MA", "TV-14", "16", "16+", "18", "18+", "15", "15+")
+private val kidsAllowedRatings = setOf("G", "PG", "TV-Y", "TV-Y7", "TV-G", "0", "6", "7", "12")
 
 fun MetaPreview.isAllowedForKidsProfile(): Boolean {
+    val genres = genres.joinToString(" ").lowercase()
+    val isExplicitlyKidsGenre = kidsPreferredGenres.any(genres::contains)
+    if (isExplicitlyKidsGenre) return true
+
     val rating = ageRating.orEmpty().trim().uppercase()
-    val ratingTokens = Regex("[A-Z]+-[A-Z]+|[A-Z]+|[0-9]{1,2}\\+?")
-        .findAll(rating).map { it.value }.toSet()
-    if (ratingTokens.any { it in kidsBlockedRatings }) return false
-    val normalizedGenres = genres.joinToString(" ").lowercase()
-    if (kidsBlockedGenres.any { normalizedGenres.contains(it) }) return false
-    return true
+    if (rating.isBlank()) return false
+    val ratingTokens = Regex("TV-Y7|TV-Y|TV-G|PG|G|[0-9]{1,2}\\+?")
+        .findAll(rating)
+        .map { it.value.removeSuffix("+") }
+        .toSet()
+    return ratingTokens.any { it in kidsAllowedRatings }
 }
 
 fun List<MetaPreview>.forKidsProfile(): List<MetaPreview> =

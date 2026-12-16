@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -31,7 +33,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.lazy.items
 import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.NuvioScreen
 import com.nuvio.app.core.ui.NuvioScreenHeader
@@ -144,68 +145,101 @@ internal fun LiveTvScreen(
             val allChannels = payload?.channels.orEmpty()
             val channels = if (isKidsProfile) allChannels.filter { it.isKidsChannel() } else allChannels
             items(channels, key = { it.id.ifBlank { it.streamId } }) { channel ->
-                val programs = channel.programs.filter { it.start.startsWith(activeDate.orEmpty()) }.sortedBy { it.start }
+                val streamId = channel.streamId.ifBlank { channel.id }
+                val programs = channel.programs
+                    .filter { it.start.startsWith(activeDate.orEmpty()) }
+                    .sortedBy { it.start }
                 val current = programs.firstOrNull { program ->
                     val start = runCatching { Instant.parse(program.start).toEpochMilliseconds() }.getOrNull()
                     val end = runCatching { Instant.parse(program.end).toEpochMilliseconds() }.getOrNull()
                     start != null && end != null && nowMillis >= start && nowMillis < end
                 }
-                val next = programs.filter { program ->
-                    val start = runCatching { Instant.parse(program.start).toEpochMilliseconds() }.getOrNull()
-                    start != null && start > nowMillis
-                }.take(2)
                 val startMillis = current?.let { runCatching { Instant.parse(it.start).toEpochMilliseconds() }.getOrNull() }
                 val endMillis = current?.let { runCatching { Instant.parse(it.end).toEpochMilliseconds() }.getOrNull() }
                 val progress = if (startMillis != null && endMillis != null && endMillis > startMillis)
                     ((nowMillis - startMillis).toFloat() / (endMillis - startMillis)).coerceIn(0f, 1f) else 0f
 
                 Card(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).clickable {
-                        val id = channel.streamId.ifBlank { channel.id }
-                        if (id.isNotBlank()) onChannelClick(channel.name, id, channel.logo)
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).clickable {
+                        if (streamId.isNotBlank()) onChannelClick(channel.name, streamId, channel.logo)
                     },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(12.dp),
-                        verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Column(
-                            modifier = Modifier.size(width = 72.dp, height = 66.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             if (!channel.logo.isNullOrBlank()) {
-                                AsyncImage(model = channel.logo, contentDescription = channel.name,
-                                    modifier = Modifier.size(42.dp), contentScale = ContentScale.Fit)
-                            }
-                            Text(channel.name, style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            if (current != null) {
-                                Text(current.title, style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text("\${current.start.epgTime()} - \${current.end.epgTime()}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                LinearProgressIndicator(
-                                    progress = { progress },
-                                    modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(99.dp)),
-                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.82f),
-                                    trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),
+                                AsyncImage(
+                                    model = channel.logo,
+                                    contentDescription = channel.name,
+                                    modifier = Modifier.size(width = 54.dp, height = 42.dp),
+                                    contentScale = ContentScale.Fit,
                                 )
-                            } else {
-                                Text("Nincs aktuális műsoradat", style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            next.forEach { program ->
-                                Text("Következő: \${program.start.epgTime()}  \${program.title}",
-                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(channel.name, style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    current?.let { "Most: ${it.title}" } ?: "Műsorújság",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Text("LEJÁTSZÁS", style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        }
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(programs, key = { "${channel.id}:${it.start}" }) { program ->
+                                val isCurrent = program == current
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isCurrent) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                    modifier = Modifier.size(width = 190.dp, height = 92.dp),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                                    ) {
+                                        Text(
+                                            "${program.start.epgTime()} – ${program.end.epgTime()}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (isCurrent) MaterialTheme.colorScheme.primary
+                                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                        Text(program.title, style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        if (isCurrent) {
+                                            LinearProgressIndicator(
+                                                progress = { progress },
+                                                modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(99.dp)),
+                                                color = MaterialTheme.colorScheme.primary,
+                                                trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            if (programs.isEmpty()) {
+                                item {
+                                    Text("Ehhez a naphoz nincs műsoradat.",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(vertical = 12.dp))
+                                }
                             }
                         }
                     }
@@ -222,7 +256,8 @@ internal fun LiveTvScreen(
     }
 }
 
-private fun String.epgTime(): String = substringAfter("T").take(5)
+private fun String.epgTime(): String =
+    substringAfter('T', this).take(5).takeIf { it.matches(Regex("[0-2][0-9]:[0-5][0-9]")) } ?: "--:--"
 
 private fun FilmTarEpgChannel.isKidsChannel(): Boolean {
     val channel = name.trim().lowercase()

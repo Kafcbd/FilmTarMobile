@@ -1442,7 +1442,7 @@ internal fun MainAppContent(
                                             parentMetaType = "tv",
                                             title = title,
                                             logo = logo,
-                                            manualSelection = true,
+                                            manualSelection = false,
                                             startFromBeginning = true,
                                         ),
                                     )
@@ -1588,6 +1588,8 @@ internal fun MainAppContent(
                                 activateTab(AppScreenTab.Home)
                                 ProfileRepository.selectProfile(profile.profileIndex)
                                 SyncManager.pullAllForProfile(profile.profileIndex)
+                            } else {
+                                activateTab(AppScreenTab.Home)
                             }
                         },
                         onAddProfileRequested = onSwitchProfile,

@@ -949,7 +949,7 @@ fun HomeScreen(
     }
     val enabledHomeItems = remember(homeSettingsUiState.items) {
         homeSettingsUiState.items.filter { item ->
-            item.enabled &&
+            (item.enabled || item.key == "collection_filmtar-streaming") &&
                 !item.key.contains(":hu-stream-") &&
                 !item.key.contains(":hu-live-") &&
                 !item.isDuplicateStreamingOrLiveCatalog()
