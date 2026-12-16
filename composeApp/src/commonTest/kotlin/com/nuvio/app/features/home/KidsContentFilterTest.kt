@@ -13,7 +13,12 @@ class KidsContentFilterTest {
         assertFalse(preview("18+").isAllowedForKidsProfile())
         assertFalse(preview(null, "Horror").isAllowedForKidsProfile())
         assertFalse(preview(null, "Thriller").isAllowedForKidsProfile())
+        assertFalse(preview(null, "Drama").isAllowedForKidsProfile())
+        assertFalse(preview("PG-13").isAllowedForKidsProfile())
+        assertFalse(preview("TV-14").isAllowedForKidsProfile())
         assertTrue(preview("PG", "Family").isAllowedForKidsProfile())
+        assertTrue(preview("TV-Y7").isAllowedForKidsProfile())
+        assertTrue(preview("12+").isAllowedForKidsProfile())
     }
 
     @Test

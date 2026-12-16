@@ -13,11 +13,7 @@ fun MetaPreview.isAllowedForKidsProfile(): Boolean {
 
     val rating = ageRating.orEmpty().trim().uppercase()
     if (rating.isBlank()) return false
-    val ratingTokens = Regex("TV-Y7|TV-Y|TV-G|PG|G|[0-9]{1,2}\\+?")
-        .findAll(rating)
-        .map { it.value.removeSuffix("+") }
-        .toSet()
-    return ratingTokens.any { it in kidsAllowedRatings }
+    return Regex("^(G|PG|TV-Y|TV-Y7|TV-G|0|6|7|12)\\+?$").matches(rating)
 }
 
 fun List<MetaPreview>.forKidsProfile(): List<MetaPreview> =

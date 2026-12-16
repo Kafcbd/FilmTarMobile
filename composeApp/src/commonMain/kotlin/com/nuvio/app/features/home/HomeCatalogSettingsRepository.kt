@@ -434,7 +434,7 @@ object HomeCatalogSettingsRepository {
                 defaultTitle = colDef.title,
                 addonName = colDef.subtitle,
                 customTitle = preference?.customTitle.orEmpty(),
-                enabled = preference?.enabled ?: true,
+                enabled = if (colDef.key == "collection_filmtar-streaming") true else preference?.enabled ?: true,
                 heroSourceEnabled = false,
                 order = effectiveOrder[colDef.key] ?: preference?.order ?: 0,
                 isCollection = true,
