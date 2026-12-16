@@ -539,6 +539,7 @@ internal fun StreamDestination(
     var autoPlayHandled by rememberSaveable(launch.videoId, effectiveVideoId) { mutableStateOf(false) }
     LaunchedEffect(
         streamsUiState.autoPlayStream,
+        streamsUiState.allStreams,
         streamsUiState.requestToken,
         expectedStreamsRequestToken,
         reuseHandled,
@@ -550,7 +551,9 @@ internal fun StreamDestination(
         if (reuseNavigated) return@LaunchedEffect
         if (autoPlayHandled) return@LaunchedEffect
         if (streamsUiState.requestToken != expectedStreamsRequestToken) return@LaunchedEffect
-        val selectedStream = streamsUiState.autoPlayStream ?: return@LaunchedEffect
+        val selectedStream = streamsUiState.autoPlayStream
+            ?: streamsUiState.allStreams.firstOrNull().takeIf { launch.type == "tv" }
+            ?: return@LaunchedEffect
         val stream = if (selectedStream.needsUsenetPreparation) {
             StreamsRepository.setOverlayVisible(true, getString(Res.string.usenet_opening))
             runCatching { UsenetPlayback.prepare(selectedStream, launch.seasonNumber, launch.episodeNumber) }
