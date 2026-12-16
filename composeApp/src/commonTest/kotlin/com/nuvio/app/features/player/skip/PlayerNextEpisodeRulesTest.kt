@@ -73,6 +73,20 @@ class PlayerNextEpisodeRulesTest {
     }
 
     @Test
+    fun missingOutroUsesASeventyFiveSecondFallbackEvenWhenTheSettingIsZero() {
+        fun shouldShow(positionMs: Long) = PlayerNextEpisodeRules.shouldShowNextEpisodeCard(
+            positionMs = positionMs,
+            durationMs = 2_400_000L,
+            skipIntervals = emptyList(),
+            thresholdMode = NextEpisodeThresholdMode.MINUTES_BEFORE_END,
+            thresholdPercent = 99f,
+            thresholdMinutesBeforeEnd = 0f,
+        )
+        assertFalse(shouldShow(2_324_999L))
+        assertTrue(shouldShow(2_325_000L))
+    }
+
+    @Test
     fun aShortHeuristicTailAfterAnOutroShowsNoCard() {
         assertFalse(shouldShowWithOutro(positionMs = 2_540_000L, durationMs = 2_550_000L))
     }

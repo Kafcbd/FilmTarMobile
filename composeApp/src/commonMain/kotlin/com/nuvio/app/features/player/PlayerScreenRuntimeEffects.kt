@@ -52,7 +52,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
 
-private const val SKIP_INTERVAL_RESOLVE_TIMEOUT_MS = 4_000L
+private const val SKIP_INTERVAL_RESOLVE_TIMEOUT_MS = 12_000L
 
 /**
  * Coarse view of the playback snapshot. The engine publishes a snapshot every 250ms, while the
@@ -651,6 +651,7 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
 
     LaunchedEffect(
         activeVideoId, parentMetaId, parentMetaType, contentType, activeSeasonNumber, activeEpisodeNumber,
+        playerMeta?.imdbId, metaUiState.meta?.id, metaUiState.meta?.imdbId,
         playerSettingsUiState.skipIntroEnabled, networkCondition,
     ) {
         skipIntervals = emptyList()
@@ -696,7 +697,7 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
                         SkipIntroRepository.getSkipIntervalsForKitsu(kitsuId = kitsuId, episode = episode, imdbId = imdbFromContent, imdbSeason = season, imdbEpisode = episode)
                     }
                     else -> SkipIntroRepository.getSkipIntervals(
-                        imdbId = vid.substringBefore(':').takeIf { it.startsWith("tt") },
+                        imdbId = vid.substringBefore(':').takeIf { it.startsWith("tt") } ?: imdbFromContent,
                         season = season,
                         episode = episode,
                     )

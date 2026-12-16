@@ -98,19 +98,20 @@ object PlayerNextEpisodeRules {
             }
         }
 
-        // Fallback to the settings threshold when no outro data exists.
+        // Without explicit outro metadata, keep a dependable end-of-episode prompt:
+        // at least 75 seconds before the end, or earlier when the user's setting asks for it.
         if (durationMs <= 0L) return false
-        return when (thresholdMode) {
+        val configuredLeadMs = when (thresholdMode) {
             NextEpisodeThresholdMode.PERCENTAGE -> {
                 val clampedPercent = thresholdPercent.coerceIn(97f, 100f)
-                (positionMs.toDouble() / durationMs.toDouble()) >= (clampedPercent / 100.0)
+                ((1.0 - clampedPercent / 100.0) * durationMs).toLong()
             }
             NextEpisodeThresholdMode.MINUTES_BEFORE_END -> {
                 val clampedMinutes = thresholdMinutesBeforeEnd.coerceIn(0f, 3.5f)
-                val remainingMs = durationMs - positionMs
-                remainingMs <= (clampedMinutes * 60_000f).toLong()
+                (clampedMinutes * 60_000f).toLong()
             }
         }
+        return durationMs - positionMs <= maxOf(75_000L, configuredLeadMs)
     }
 
     fun postCreditsSkipStartMs(

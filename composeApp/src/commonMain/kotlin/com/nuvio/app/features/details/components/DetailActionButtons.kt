@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CheckCircleOutline
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Icon
@@ -74,6 +75,7 @@ fun DetailActionButtons(
     playLabel: String = stringResource(Res.string.action_play),
     playEnabled: Boolean = true,
     pinnedAction: DetailSecondaryAction? = null,
+    trailerAction: DetailSecondaryAction? = null,
     secondaryActions: List<DetailSecondaryAction> = emptyList(),
     actionsMenuLabel: String = stringResource(Res.string.details_actions_menu_label),
     isTablet: Boolean = false,
@@ -145,6 +147,29 @@ fun DetailActionButtons(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                }
+            }
+
+            if (trailerAction != null) {
+                Spacer(modifier = Modifier.width(10.dp))
+                Surface(
+                    modifier = Modifier.height(buttonHeight),
+                    shape = RoundedCornerShape(40.dp),
+                    color = backdropControlColor(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f)),
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ) {
+                    Row(
+                        modifier = Modifier.clickable {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                            trailerAction.onClick()
+                        }.padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(text = trailerAction.label, style = if (isTablet) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelLarge, maxLines = 1)
+                    }
                 }
             }
 
@@ -254,6 +279,7 @@ fun DetailActions(
     shuffleEnabled: Boolean,
     onPlayClick: () -> Unit,
     onPlayLongClick: (() -> Unit)?,
+    trailerAction: DetailSecondaryAction? = null,
     onSourcesClick: (() -> Unit)? = null,
     onShuffleClick: (() -> Unit)?,
     onWatchedClick: () -> Unit,
@@ -272,6 +298,7 @@ fun DetailActions(
         playLabel = if (playEnabled) playLabel else stringResource(Res.string.playback_unavailable),
         playEnabled = playEnabled,
         pinnedAction = shuffleAction?.takeIf { shuffleEnabled },
+        trailerAction = trailerAction,
         secondaryActions = buildList {
             onSourcesClick?.let { onClick ->
                 add(

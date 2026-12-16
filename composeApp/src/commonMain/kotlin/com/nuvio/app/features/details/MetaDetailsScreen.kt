@@ -108,6 +108,7 @@ import com.nuvio.app.core.ui.rememberHeroStretchState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import com.nuvio.app.features.details.components.DetailActions
+import com.nuvio.app.features.details.components.DetailSecondaryAction
 import com.nuvio.app.features.details.components.CommentDetailSheet
 import com.nuvio.app.features.details.components.DetailAdditionalInfoSection
 import com.nuvio.app.features.details.components.DetailCastSection
@@ -219,6 +220,8 @@ fun MetaDetailsScreen(
         if (active && shuffleWasInactive) shuffleVisit += 1
         shuffleWasInactive = !active
     }
+    val profileUiState by ProfileRepository.state.collectAsStateWithLifecycle()
+    val isKidsProfile = profileUiState.activeProfile?.isKidsProfile == true
     val uiState by MetaDetailsRepository.uiState.collectAsStateWithLifecycle()
     val displayedMeta = uiState.meta?.takeIf { it.type == type && it.id == id }
         ?: MetaDetailsRepository.peek(type, id)
@@ -838,6 +841,22 @@ fun MetaDetailsScreen(
                         }
                     }
                 }
+                val primaryTrailer = remember(meta.trailers, isKidsProfile) {
+                    meta.trailers.firstOrNull { trailer ->
+                        trailer.type.equals("Trailer", ignoreCase = true) &&
+                            (trailer.site.equals("YouTube", ignoreCase = true) || !trailer.url.isNullOrBlank()) &&
+                            (!isKidsProfile || trailer.iso6391.equals("hu", ignoreCase = true))
+                    }
+                }
+                val trailerAction = remember(primaryTrailer, resolveTrailer) {
+                    primaryTrailer?.let { trailer ->
+                        DetailSecondaryAction(
+                            label = "Előzetes",
+                            icon = Icons.Default.PlayArrow,
+                            onClick = { resolveTrailer(trailer) },
+                        )
+                    }
+                }
                 val primaryVideoId = seriesStreamVideoId ?: seriesAction?.videoId ?: meta.id
                 val shufflePoolEmpty = shuffleSettings.enabled && seriesAction == null
                 val isPrimaryPlayEnabled = shufflePoolEmpty || playbackAvailability.canPlay(
@@ -1276,6 +1295,7 @@ fun MetaDetailsScreen(
                                                             shuffleEnabled = shuffleSettings.enabled,
                                                             onPlayClick = onPrimaryPlayClick,
                                                             onPlayLongClick = if (showManualPlayOption) onPrimaryPlayLongClick else null,
+                                                            trailerAction = trailerAction,
                                                             onSourcesClick = if (showManualPlayOption) onPrimaryPlayLongClick else null,
                                                             onShuffleClick = onShuffleClick,
                                                             onWatchedClick = toggleWatched,
@@ -1324,6 +1344,7 @@ fun MetaDetailsScreen(
                                         isSaved = isSaved,
                                         isWatched = isWatched,
                                         onPrimaryPlayClick = onPrimaryPlayClick,
+                                        trailerAction = trailerAction,
                                         onShuffleClick = onShuffleClick,
                                         shuffleEnabled = shuffleSettings.enabled,
                                         onPrimaryPlayLongClick = onPrimaryPlayLongClick,
@@ -2132,6 +2153,7 @@ private fun LazyListScope.configuredMetaSectionItems(
     isSaved: Boolean,
     isWatched: Boolean,
     onPrimaryPlayClick: () -> Unit,
+    trailerAction: DetailSecondaryAction?,
     onShuffleClick: (() -> Unit)?,
     shuffleEnabled: Boolean,
     onPrimaryPlayLongClick: (() -> Unit)?,
@@ -2195,6 +2217,7 @@ private fun LazyListScope.configuredMetaSectionItems(
                     isSaved = isSaved,
                     isWatched = isWatched,
                     onPrimaryPlayClick = onPrimaryPlayClick,
+                                        trailerAction = trailerAction,
                     onShuffleClick = onShuffleClick,
                     shuffleEnabled = shuffleEnabled,
                     onPrimaryPlayLongClick = onPrimaryPlayLongClick,
@@ -2375,6 +2398,7 @@ private fun ConfiguredMetaSections(
     isSaved: Boolean,
     isWatched: Boolean,
     onPrimaryPlayClick: () -> Unit,
+    trailerAction: DetailSecondaryAction?,
     onShuffleClick: (() -> Unit)?,
     shuffleEnabled: Boolean,
     onPrimaryPlayLongClick: (() -> Unit)?,
@@ -2429,6 +2453,7 @@ private fun ConfiguredMetaSections(
                     shuffleEnabled = shuffleEnabled,
                     onPlayClick = onPrimaryPlayClick,
                     onPlayLongClick = if (showManualPlayOption) onPrimaryPlayLongClick else null,
+                                                            trailerAction = trailerAction,
                     onSourcesClick = if (showManualPlayOption) onPrimaryPlayLongClick else null,
                     onShuffleClick = onShuffleClick,
                     onWatchedClick = onWatchedClick,
