@@ -83,7 +83,7 @@ class ProfileSelectionRoutingTest {
     }
 
     @Test
-    fun `active profile only requests a toast with its name`() {
+    fun `active profile selection requests home entry without pin verification`() {
         for (pinEnabled in listOf(false, true)) {
             val profile = NuvioProfile(profileIndex = 2, name = "Alex", pinEnabled = pinEnabled)
             val requests = mutableListOf<String>()
@@ -98,7 +98,7 @@ class ProfileSelectionRoutingTest {
                 onProfileSelected = { requests += "select" },
             )
 
-            assertEquals(listOf("toast:Alex"), requests)
+            assertEquals(listOf("select"), requests)
         }
     }
 
