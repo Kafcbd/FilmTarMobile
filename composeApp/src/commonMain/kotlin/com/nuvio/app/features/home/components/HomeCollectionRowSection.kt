@@ -153,14 +153,6 @@ private fun CollectionFolderCard(
                 contentAlignment = Alignment.Center,
             ) {
                 when {
-                    streamingLogoUri != null -> {
-                        AsyncImage(
-                            model = streamingLogoUri,
-                            contentDescription = folder.title,
-                            modifier = Modifier.fillMaxSize().padding(18.dp),
-                            contentScale = ContentScale.Fit,
-                        )
-                    }
                     !imageUrl.isNullOrBlank() -> {
                         CollectionCardRemoteImage(
                             imageUrl = imageUrl,
