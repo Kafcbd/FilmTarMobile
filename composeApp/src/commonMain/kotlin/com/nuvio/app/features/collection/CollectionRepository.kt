@@ -115,15 +115,19 @@ object CollectionRepository {
             Triple("movie", "animation-movies", "Animáció"),
         )
 
+        val prismCardUrls = mapOf(
+            "netflix" to "https://raw.githubusercontent.com/bramst0ne/prism-wallpapers/main/collections/networks/213-netflix/cards/000000/card_213_color_1.png",
+            "max" to "https://raw.githubusercontent.com/bramst0ne/prism-wallpapers/main/collections/networks/49-hbo/cards/000000/card_8304_hbo_max_color_1.png",
+            "disney" to "https://raw.githubusercontent.com/bramst0ne/prism-wallpapers/main/collections/networks/2739-disney/cards/000000/card_2739_color_4.png",
+            "prime" to "https://raw.githubusercontent.com/bramst0ne/prism-wallpapers/main/collections/networks/1024-prime-video/cards/000000/card_1024_color_1.png",
+            "skyshowtime" to "https://raw.githubusercontent.com/bramst0ne/prism-wallpapers/main/collections/networks/5944-skyshowtime/cards/000000/card_5944_color_1.png",
+            "appletv" to "https://raw.githubusercontent.com/bramst0ne/prism-wallpapers/main/collections/networks/2552-apple-tv/cards/000000/card_2552_color_1.png",
+        )
         val folders = providers.map { provider ->
-            val logoFile = when (provider.slug) {
-                "max" -> "hbomax"
-                else -> provider.slug
-            }
             CollectionFolder(
                 id = "filmtar-streaming-${provider.slug}",
                 title = provider.name,
-                coverImageUrl = "https://raw.githubusercontent.com/Kafcbd/tv/main/apps/filmtar-android/public/streaming-logos/$logoFile.svg",
+                coverImageUrl = prismCardUrls.getValue(provider.slug),
                 coverBackgroundColorHex = "#000000",
                 tileShape = "landscape",
                 sources = shelves.mapNotNull { (type, catalogSuffix, title) ->

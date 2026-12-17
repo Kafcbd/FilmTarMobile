@@ -107,20 +107,6 @@ private fun CollectionFolderCard(
     onClick: (() -> Unit)? = null,
 ) {
     val posterCardStyle = rememberPosterCardStyleUiState()
-    val logoKey = "${folder.title} ${folder.id}".lowercase()
-    val streamingLogoPath = when {
-        "netflix" in logoKey -> "files/netflix.svg"
-        "max" in logoKey || "hbo" in logoKey -> "files/hbomax.svg"
-        "disney" in logoKey -> "files/disneyplus.svg"
-        "prime" in logoKey -> "files/primevideo.svg"
-        "skyshowtime" in logoKey -> "files/skyshowtime.svg"
-        "apple" in logoKey -> "files/appletv.svg"
-        else -> null
-    }
-    var streamingLogoUri by remember(streamingLogoPath) { mutableStateOf<String?>(null) }
-    LaunchedEffect(streamingLogoPath) {
-        streamingLogoUri = streamingLogoPath?.let { Res.getUri(it) }
-    }
     val isLandscapeMode = posterCardStyle.catalogLandscapeModeEnabled
     val shape = if (isLandscapeMode) PosterShape.Landscape else folder.posterShape
     val cardWidth: Dp
