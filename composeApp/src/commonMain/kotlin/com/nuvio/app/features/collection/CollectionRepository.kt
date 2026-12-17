@@ -103,17 +103,28 @@ object CollectionRepository {
         // Each folder keeps all available catalogs; missing individual catalogs never
         // prevent the six provider folders from being created.
         val shelves = listOf(
+            Triple("movie", "top-movies", "Top 10 film"),
+            Triple("series", "top-series", "Top 10 sorozat"),
+            Triple("movie", "new-movies", "Új filmek"),
+            Triple("series", "new-series", "Új sorozatok"),
             Triple("movie", "popular-movies", "Népszerű filmek"),
             Triple("series", "popular-series", "Népszerű sorozatok"),
-            Triple("movie", "new-movies", "Legújabb megjelenések"),
-            Triple("movie", "action-movies", "Akció"),
-            Triple("movie", "comedy-movies", "Vígjáték"),
-            Triple("movie", "drama-movies", "Dráma"),
-            Triple("movie", "thriller-movies", "Thriller"),
-            Triple("movie", "scifi-movies", "Sci-Fi"),
-            Triple("movie", "family-movies", "Családi"),
-            Triple("movie", "animation-movies", "Animáció"),
-        )
+        ) + listOf(
+            "action" to "Akció",
+            "comedy" to "Vígjáték",
+            "drama" to "Dráma",
+            "scifi" to "Sci-fi",
+            "thriller" to "Thriller",
+            "horror" to "Horror",
+            "fantasy" to "Fantasy",
+            "family" to "Családi",
+            "animation" to "Animáció",
+        ).flatMap { (slug, title) ->
+            listOf(
+                Triple("movie", "$slug-movies", title),
+                Triple("series", "$slug-series", title),
+            )
+        }
 
         val prismCardUrls = mapOf(
             "netflix" to "https://raw.githubusercontent.com/bramst0ne/prism-wallpapers/main/collections/networks/213-netflix/cards/000000/card_213_color_1.png",
