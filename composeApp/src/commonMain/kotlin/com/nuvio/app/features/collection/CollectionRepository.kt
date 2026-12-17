@@ -81,12 +81,11 @@ object CollectionRepository {
 
 
     /**
-     * Adds the built-in FilmTár streaming collection once the FilmTár HU manifest
-     * has loaded. Existing user collections and edits are never overwritten.
+     * Creates or refreshes the built-in six-provider FilmTár streaming collection
+     * from the catalog IDs actually published by the FilmTár HU manifest.
      */
     fun ensureFilmTarStreamingCollection() {
         ensureLoaded()
-        if (_collections.value.any { it.id == FILMTAR_STREAMING_COLLECTION_ID }) return
 
         val addon = AddonRepository.uiState.value.addons.enabledAddons()
             .firstOrNull { it.manifest?.id == FILMTAR_HU_ADDON_ID } ?: return
@@ -100,22 +99,21 @@ object CollectionRepository {
             StreamingProviderSeed("skyshowtime", "SkyShowtime"),
             StreamingProviderSeed("appletv", "Apple TV+"),
         )
+        // These suffixes match the catalog IDs exported by Kafcbd/tv/src/catalogs.js.
+        // Each folder keeps all available catalogs; missing individual catalogs never
+        // prevent the six provider folders from being created.
         val shelves = listOf(
             Triple("movie", "popular-movies", "Népszerű filmek"),
             Triple("series", "popular-series", "Népszerű sorozatok"),
             Triple("movie", "new-movies", "Legújabb megjelenések"),
-            Triple("movie", "action-adventure-movies", "Akció / Kaland"),
+            Triple("movie", "action-movies", "Akció"),
             Triple("movie", "comedy-movies", "Vígjáték"),
             Triple("movie", "drama-movies", "Dráma"),
-            Triple("movie", "thriller-scifi-movies", "Thriller / Sci-Fi"),
-            Triple("movie", "family-animation-movies", "Családi / Animáció"),
+            Triple("movie", "thriller-movies", "Thriller"),
+            Triple("movie", "scifi-movies", "Sci-Fi"),
+            Triple("movie", "family-movies", "Családi"),
+            Triple("movie", "animation-movies", "Animáció"),
         )
-        if (providers.any { provider ->
-                shelves.any { (_, suffix, _) ->
-                    "hu-stream-${provider.slug}-${suffix}" !in availableCatalogIds
-                }
-            }
-        ) return
 
         val folders = providers.map { provider ->
             val logoFile = when (provider.slug) {
@@ -128,27 +126,44 @@ object CollectionRepository {
                 coverImageUrl = "https://raw.githubusercontent.com/Kafcbd/tv/main/apps/filmtar-android/public/streaming-logos/$logoFile.svg",
                 coverBackgroundColorHex = "#000000",
                 tileShape = "landscape",
-                sources = shelves.map { (type, catalogSuffix, title) ->
-                    CollectionSource(
-                        addonId = FILMTAR_HU_ADDON_ID,
-                        type = type,
-                        catalogId = "hu-stream-${provider.slug}-${catalogSuffix}",
-                        title = title,
-                    )
+                sources = shelves.mapNotNull { (type, catalogSuffix, title) ->
+                    val catalogId = "hu-stream-${provider.slug}-${catalogSuffix}"
+                    if (catalogId !in availableCatalogIds) {
+                        null
+                    } else {
+                        CollectionSource(
+                            addonId = FILMTAR_HU_ADDON_ID,
+                            type = type,
+                            catalogId = catalogId,
+                            title = title,
+                        )
+                    }
                 },
             )
         }
 
-        addCollection(
-            Collection(
-                id = FILMTAR_STREAMING_COLLECTION_ID,
-                title = "Streaming",
-                pinToTop = true,
-                viewMode = "ROWS",
-                showAllTab = false,
-                folders = folders,
-            ),
+        val existing = _collections.value.firstOrNull {
+            it.id == FILMTAR_STREAMING_COLLECTION_ID
+        }
+        val streamingCollection = Collection(
+            id = FILMTAR_STREAMING_COLLECTION_ID,
+            title = "Streaming",
+            pinToTop = true,
+            viewMode = "ROWS",
+            showAllTab = false,
+            folders = folders,
         )
+        if (existing == null) {
+            addCollection(streamingCollection)
+        } else {
+            updateCollection(
+                existing.copy(
+                    title = "Streaming",
+                    pinToTop = true,
+                    folders = folders,
+                ),
+            )
+        }
     }
 
     fun getCollection(id: String): Collection? =
