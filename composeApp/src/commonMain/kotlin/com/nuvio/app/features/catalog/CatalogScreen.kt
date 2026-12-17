@@ -88,8 +88,9 @@ fun CatalogScreen(
     val uiState by CatalogRepository.uiState.collectAsStateWithLifecycle()
     val kidsProfileState by ProfileRepository.state.collectAsStateWithLifecycle()
     val isKidsProfile = kidsProfileState.activeProfile?.isKidsProfile == true
-    val visibleCatalogItems = remember(uiState.items, isKidsProfile) {
-        if (isKidsProfile) uiState.items.forKidsProfile() else uiState.items
+    val kidsCatalogId = (target as? CatalogTarget.Addon)?.catalogId
+    val visibleCatalogItems = remember(uiState.items, isKidsProfile, kidsCatalogId) {
+        if (isKidsProfile) uiState.items.forKidsProfile(kidsCatalogId) else uiState.items
     }
     val homeCatalogSettingsUiState by HomeCatalogSettingsRepository.uiState.collectAsStateWithLifecycle()
     val posterCardStyle = rememberPosterCardStyleUiState()
