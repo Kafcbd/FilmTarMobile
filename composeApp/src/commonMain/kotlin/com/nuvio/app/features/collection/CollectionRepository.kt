@@ -160,6 +160,8 @@ object CollectionRepository {
                 existing.copy(
                     title = "Streaming",
                     pinToTop = true,
+                    viewMode = "ROWS",
+                    showAllTab = false,
                     folders = folders,
                 ),
             )
