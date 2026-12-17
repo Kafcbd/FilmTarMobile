@@ -164,7 +164,8 @@ fun HomeScreen(
     }
     val visibleHomeSections = remember(homeUiState.sections, isKidsProfile) {
         if (!isKidsProfile) homeUiState.sections else homeUiState.sections.mapNotNull { section ->
-            val safeItems = section.items.forKidsProfile()
+            val catalogId = (section.target as? com.nuvio.app.features.catalog.CatalogTarget.Addon)?.catalogId
+            val safeItems = section.items.forKidsProfile(catalogId)
             section.copy(items = safeItems, availableItemCount = safeItems.size)
                 .takeIf { safeItems.isNotEmpty() }
         }

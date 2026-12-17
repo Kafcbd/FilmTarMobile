@@ -33,8 +33,7 @@ internal fun PlayerScreenRuntime.isAtNextEpisodeThreshold(): Boolean {
     ) return false
     // Preload: trigger source fetch before the button appears
     if (playerSettingsUiState.preloadNextEpisodeSources && !nextEpisodePreloadTriggered && nextEpisodeInfo != null && !isNetworkOffline()) {
-        val preloadLeadMs = maxOf(playerSettingsUiState.streamAutoPlayTimeoutSeconds.toLong() * 1_000L, 10_000L)
-            .coerceAtMost(30_000L)
+        val preloadLeadMs = 120_000L
         val shouldPreloadByCard = PlayerNextEpisodeRules.shouldShowNextEpisodeCard(
             positionMs = playbackSnapshot.positionMs + preloadLeadMs,
             durationMs = playbackSnapshot.durationMs,
@@ -83,6 +82,8 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
     contentType: String?,
     settings: PlayerSettingsUiState,
     currentStreamBingeGroup: String?,
+    currentStreamAddonId: String?,
+    currentStreamProviderName: String?,
     onDownloadedEpisodeSelected: (DownloadItem, MetaVideo) -> Unit,
     /** The source auto-play picked, the episode, and the sources tried before the source. */
     onEpisodeStreamSelected: (StreamItem, MetaVideo, PlayerSourceFallbackTried) -> Unit,
@@ -211,9 +212,33 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
             settleAutoSelect()
         }
 
+        fun prioritizeNextEpisodeStreams(streams: List<StreamItem>): List<StreamItem> =
+            streams.sortedWith(
+                compareByDescending<StreamItem> { stream ->
+                    val languages = stream.clientResolve?.stream?.raw?.parsed?.languages.orEmpty()
+                    val text = listOfNotNull(stream.name, stream.title, stream.description,
+                        stream.behaviorHints.filename, stream.clientResolve?.filename,
+                        stream.clientResolve?.torrentName).joinToString(" ").lowercase()
+                    languages.any { it.equals("hu", true) || it.equals("hun", true) || it.contains("hungarian", true) } ||
+                        Regex("(^|[^a-z])(hun|magyar|hungarian|hu-dub|szinkron)([^a-z]|$)", RegexOption.IGNORE_CASE).containsMatchIn(text)
+                }
+                .thenByDescending { stream ->
+                    val parsedResolution = stream.clientResolve?.stream?.raw?.parsed?.resolution.orEmpty()
+                    val text = listOfNotNull(stream.name, stream.title, stream.description,
+                        stream.behaviorHints.filename, stream.clientResolve?.filename,
+                        stream.clientResolve?.torrentName).joinToString(" ").lowercase()
+                    Regex("(2160|1080|720|576|480)p?", RegexOption.IGNORE_CASE)
+                        .find(parsedResolution.ifBlank { text })?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+                }
+                .thenByDescending { stream ->
+                    (!currentStreamAddonId.isNullOrBlank() && stream.addonId == currentStreamAddonId) ||
+                        (!currentStreamProviderName.isNullOrBlank() && stream.addonName.equals(currentStreamProviderName, true))
+                },
+            )
+
         fun trySelectStream(streams: List<StreamItem>): StreamItem? =
             StreamAutoPlaySelector.selectAutoPlayStream(
-                streams = streams,
+                streams = prioritizeNextEpisodeStreams(streams),
                 mode = effectiveMode,
                 regexPattern = effectiveRegex,
                 source = effectiveSource,
@@ -230,7 +255,7 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
         fun tryBingeGroupOnly(streams: List<StreamItem>): StreamItem? {
             if (preferredBingeGroup == null || !settings.streamAutoPlayPreferBingeGroup) return null
             return StreamAutoPlaySelector.selectAutoPlayStream(
-                streams = streams,
+                streams = prioritizeNextEpisodeStreams(streams),
                 mode = effectiveMode,
                 regexPattern = effectiveRegex,
                 source = effectiveSource,

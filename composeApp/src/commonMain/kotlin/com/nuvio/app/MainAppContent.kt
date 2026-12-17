@@ -1585,9 +1585,9 @@ internal fun MainAppContent(
                             if (profile.profileIndex != ProfileRepository.state.value.activeProfile?.profileIndex) {
                                 profileSwitchLoading = true
                                 NativeTabBridge.publishTabBarVisible(false)
-                                activateTab(AppScreenTab.Home)
                                 ProfileRepository.selectProfile(profile.profileIndex)
                                 SyncManager.pullAllForProfile(profile.profileIndex)
+                                activateTab(AppScreenTab.Home)
                             } else {
                                 activateTab(AppScreenTab.Home)
                             }

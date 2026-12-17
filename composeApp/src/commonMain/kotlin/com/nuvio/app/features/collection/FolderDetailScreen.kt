@@ -87,6 +87,8 @@ import com.nuvio.app.core.ui.nuvioSafeBottomPadding
 import com.nuvio.app.core.ui.withDuplicateSafeLazyKeys
 import com.nuvio.app.features.home.HomeCatalogSection
 import com.nuvio.app.features.home.MetaPreview
+import com.nuvio.app.features.home.forKidsProfile
+import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.library.LocalLibraryMembershipLookup
 import com.nuvio.app.features.home.PosterShape
 import com.nuvio.app.features.home.canOpenCatalog
@@ -251,20 +253,12 @@ private fun StreamingProviderTopBar(
         Row(
             modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 text = "←",
                 color = Color.White,
                 fontSize = 30.sp,
                 modifier = Modifier.clickable(onClick = onBack),
-            )
-            Text(
-                text = title,
-                color = Color.White,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
             )
         }
         if (logoUri != null) {
@@ -273,6 +267,15 @@ private fun StreamingProviderTopBar(
                 contentDescription = "$title logó",
                 modifier = Modifier.height(32.dp).widthIn(max = 112.dp),
                 contentScale = ContentScale.Fit,
+            )
+        } else {
+            Text(
+                text = title,
+                color = Color.White,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                modifier = Modifier.align(Alignment.Center),
             )
         }
         Text(
@@ -427,6 +430,8 @@ private fun RowsContent(
     onPosterLongClick: ((MetaPreview) -> Unit)?,
 ) {
     val allSections = FolderDetailRepository.getCatalogSectionsForRows()
+    val activeProfile by ProfileRepository.state.collectAsState()
+    val isKidsProfile = activeProfile.activeProfile?.isKidsProfile == true
     val isStreamingProviderPage = uiState.folder?.id?.startsWith("filmtar-streaming-") == true
     if (!isStreamingProviderPage) {
         LegacyFolderRows(
@@ -444,7 +449,15 @@ private fun RowsContent(
     var selectedGenre by remember(uiState.folder?.id) { mutableStateOf<String?>(null) }
     var showGenreSheet by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val typedSections = allSections.filter { section ->
+    val safeSections = if (isKidsProfile) {
+        allSections.mapNotNull { section ->
+            val catalogId = (section.target as? CatalogTarget.Addon)?.catalogId
+            val safeItems = section.items.forKidsProfile(catalogId)
+            section.copy(items = safeItems, availableItemCount = safeItems.size)
+                .takeIf { safeItems.isNotEmpty() }
+        }
+    } else allSections
+    val typedSections = safeSections.filter { section ->
         when (mediaFilter) {
             "movie" -> section.target.contentType == "movie"
             "series" -> section.target.contentType == "series"

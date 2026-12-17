@@ -589,6 +589,8 @@ internal fun PlayerScreenRuntime.playNextEpisode(automatic: Boolean = false) {
             streamAutoPlayMode = StreamAutoPlayMode.FIRST_STREAM,
         ),
         currentStreamBingeGroup = currentStreamBingeGroup,
+        currentStreamAddonId = activeProviderAddonId,
+        currentStreamProviderName = activeProviderName,
         onDownloadedEpisodeSelected = { item, episode ->
             if (isCurrentRequest()) switchToDownloadedEpisode(item, episode, isAutoPlay = automatic)
         },
