@@ -18,14 +18,6 @@ fun MetaPreview.isAllowedForKidsProfile(): Boolean {
         return true
     }
 
-    // Provider-specific family/animation shelves are already genre-filtered by
-    // TMDB. Their list payloads often omit certification, so do not empty those
-    // shelves solely because the certification field is absent.
-    val trustedFamilyShelf = catalogId.orEmpty().lowercase().let { id ->
-        id.contains("-family-movies") || id.contains("-animation-movies")
-    }
-    if (trustedFamilyShelf && rating.isBlank()) return true
-
     // For general/popular shelves without a certification, require explicit
     // family, animation or kids genre metadata.
     return kidsPreferredGenres.any(genreText::contains)
@@ -34,13 +26,15 @@ fun MetaPreview.isAllowedForKidsProfile(): Boolean {
 fun List<MetaPreview>.forKidsProfile(catalogId: String? = null): List<MetaPreview> =
     filter { item ->
         val genres = item.genres.joinToString(" ").lowercase()
-        val trustedKidsCatalog = catalogId.orEmpty().lowercase().startsWith("kids-")
-        val trustedFamilyShelf = catalogId.orEmpty().lowercase().let { id ->
-            id.contains("-family-movies") || id.contains("-animation-movies")
-        }
+        val catalog = catalogId.orEmpty().lowercase()
+        val trustedKidsCatalog = catalog.startsWith("kids-")
+        val trustedFamilyShelf = catalog.contains("-family-movies") ||
+            catalog.contains("-animation-movies")
         val safeUnratedCatalogItem = item.ageRating.isNullOrBlank() &&
             (trustedKidsCatalog || trustedFamilyShelf) &&
-            kidsBlockedGenres.none(genres::contains)
+            kidsBlockedGenres.none(genres::contains) &&
+            !Regex("\\b(16\\+|18\\+|R|NC-17|TV-MA)\\b", RegexOption.IGNORE_CASE)
+                .containsMatchIn(item.name)
         item.isAllowedForKidsProfile() || safeUnratedCatalogItem
     }.sortedByDescending { item ->
         kidsPreferredGenres.any(item.genres.joinToString(" ").lowercase()::contains)
