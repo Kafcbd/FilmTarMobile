@@ -14,6 +14,7 @@ import com.nuvio.app.features.collection.CollectionSource
 import com.nuvio.app.features.collection.TmdbCollectionSourceResolver
 import com.nuvio.app.features.collection.catalogRouteKey
 import com.nuvio.app.features.collection.findCollectionCatalog
+import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.servers.ServerCatalog
 import com.nuvio.app.features.trakt.TraktPublicListSourceResolver
 import com.nuvio.app.features.watchprogress.CurrentDateProvider
@@ -53,7 +54,10 @@ object HomeRepository {
         definitions: List<HomeCatalogDefinition>? = null,
     ) {
         val activeAddons = addons.enabledAddons()
-        val requests = definitions ?: buildHomeCatalogDefinitions(activeAddons)
+        val kidsProfile = ProfileRepository.state.value.activeProfile?.isKidsProfile == true
+        val requests = (definitions ?: buildHomeCatalogDefinitions(activeAddons)).filter { definition ->
+            kidsProfile || !definition.catalogId.startsWith("kids-")
+        }
         currentDefinitions = requests
         val requestCacheKeys = requests.mapTo(mutableSetOf(), HomeCatalogDefinition::cacheKey)
         cachedSections = cachedSections.filterKeys(requestCacheKeys::contains)
@@ -213,10 +217,13 @@ object HomeRepository {
                 val preference = preferences[definition.key]
                 if (preference?.enabled == false) return@mapNotNull null
 
-                val section = cachedSections[definition.cacheKey]
+                var section = cachedSections[definition.cacheKey]
                     ?.withPosterOverlay()
                     ?.withReleaseFilter()
                     ?: return@mapNotNull null
+                if (ProfileRepository.state.value.activeProfile?.isKidsProfile == true) {
+                    section = section.copy(items = section.items.forKidsProfile(definition.catalogId))
+                }
                 if (section.items.isEmpty()) return@mapNotNull null
                 val customTitle = preference?.customTitle.orEmpty()
                 section.copy(
@@ -241,6 +248,8 @@ object HomeRepository {
                 .mapNotNull { definition -> cachedSections[definition.cacheKey] }
                 .map { section -> section.withPosterOverlay().withReleaseFilter() }
                 .flatMap { section -> section.items }
+                .filter(::isEligibleHeroMedia)
+                .let { items -> if (ProfileRepository.state.value.activeProfile?.isKidsProfile == true) items.forKidsProfile() else items }
                 .distinctBy { item -> "${item.type}:${item.id}" }
                 .shuffled(heroRandom)
                 .take(HOME_HERO_ITEM_LIMIT)
@@ -374,6 +383,8 @@ object HomeRepository {
             }.awaitAll()
             val random = Random((nextRequestKey.hashCode()).absoluteValue + 7)
             cachedCollectionHeroItems = roundRobinCollectionHeroItems(sourceResults)
+                .filter(::isEligibleHeroMedia)
+                .let { items -> if (ProfileRepository.state.value.activeProfile?.isKidsProfile == true) items.forKidsProfile() else items }
                 .distinctBy { item -> item.stableKey() }
                 .shuffled(random)
                 .take(HOME_HERO_ITEM_LIMIT)
@@ -512,4 +523,14 @@ private fun prioritizeDefinitions(
         }
     }
     return priority + remainder
+}
+
+
+private fun isEligibleHeroMedia(item: MetaPreview): Boolean {
+    val type = item.type.lowercase()
+    if (type != "movie" && type != "series") return false
+    val id = item.id.lowercase()
+    if (id.startsWith("hu-live-") || id.startsWith("live-") || id.startsWith("channel:")) return false
+    val labels = listOfNotNull(item.releaseInfo, item.name, item.description).joinToString(" ").uppercase()
+    return !labels.contains("ÉLŐ") && !labels.contains("LIVE • TV") && !labels.contains("IPTV")
 }
