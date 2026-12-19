@@ -18,18 +18,30 @@ fun MetaPreview.isAllowedForKidsProfile(): Boolean {
         return true
     }
 
-    // TMDB list responses may omit certification. In that case only explicitly
-    // family/animation/kids genres are trusted; unknown or adult genres stay hidden.
+    // Provider-specific family/animation shelves are already genre-filtered by
+    // TMDB. Their list payloads often omit certification, so do not empty those
+    // shelves solely because the certification field is absent.
+    val trustedFamilyShelf = catalogId.orEmpty().lowercase().let { id ->
+        id.contains("-family-movies") || id.contains("-animation-movies")
+    }
+    if (trustedFamilyShelf && rating.isBlank()) return true
+
+    // For general/popular shelves without a certification, require explicit
+    // family, animation or kids genre metadata.
     return kidsPreferredGenres.any(genreText::contains)
 }
 
 fun List<MetaPreview>.forKidsProfile(catalogId: String? = null): List<MetaPreview> =
     filter { item ->
+        val genres = item.genres.joinToString(" ").lowercase()
         val trustedKidsCatalog = catalogId.orEmpty().lowercase().startsWith("kids-")
-        item.isAllowedForKidsProfile() ||
-            (trustedKidsCatalog && item.ageRating.isNullOrBlank() &&
-                kidsPreferredGenres.any { genre -> item.genres.joinToString(" ").lowercase().contains(genre) } &&
-                kidsBlockedGenres.none { genre -> item.genres.joinToString(" ").lowercase().contains(genre) })
+        val trustedFamilyShelf = catalogId.orEmpty().lowercase().let { id ->
+            id.contains("-family-movies") || id.contains("-animation-movies")
+        }
+        val safeUnratedCatalogItem = item.ageRating.isNullOrBlank() &&
+            (trustedKidsCatalog || trustedFamilyShelf) &&
+            kidsBlockedGenres.none(genres::contains)
+        item.isAllowedForKidsProfile() || safeUnratedCatalogItem
     }.sortedByDescending { item ->
         kidsPreferredGenres.any(item.genres.joinToString(" ").lowercase()::contains)
     }
